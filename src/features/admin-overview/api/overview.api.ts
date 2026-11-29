@@ -4,7 +4,7 @@ import type { ApiEnvelope } from '../../../shared/api/case'
 import type { Overview } from '../types/overview.types'
 
 export async function getOverview(days: number, signal?: AbortSignal) {
-  const response = await apiClient.get<ApiEnvelope<unknown>>(`/api/v1/admin/overview${toQuery({ days })}`, { signal })
+  const response = await apiClient.get<ApiEnvelope<unknown>>(`/jobbeacon-be/api/v1/admin/overview${toQuery({ days })}`, { signal })
   const data = camelizeKeys<Overview>(unwrap(response))
   // Phòng thủ khi backend thiếu mảng.
   return {

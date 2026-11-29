@@ -3,7 +3,7 @@ import { camelizeKeys, toQuery, unwrap } from '../../../shared/api/case'
 import type { ApiEnvelope, Page } from '../../../shared/api/case'
 import type { Skill, SkillInput, SkillQuery, SkillStats } from '../types/skill.types'
 
-const BASE = '/api/v1/admin/skills'
+const BASE = '/jobbeacon-be/api/v1/admin/skills'
 
 function toSkill(raw: Partial<Skill> | null | undefined): Skill {
   return {

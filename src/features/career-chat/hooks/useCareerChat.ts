@@ -153,7 +153,7 @@ export function useCareerChat() {
       setIsStreaming(true)
 
       try {
-        const { toolCalls } = await streamAgentMessage(text, {
+        const { reply, toolCalls } = await streamAgentMessage(text, {
           signal: controller.signal,
           onToolCall: (toolCall) => {
             if (!isCurrent() || controller.signal.aborted) return
@@ -173,7 +173,13 @@ export function useCareerChat() {
         })
         if (!isCurrent()) return
         flushDeltas()
-        updateAssistant(() => ({ status: 'done', activity: undefined, toolCalls }))
+        updateAssistant((message) => ({
+          status: 'done',
+          activity: undefined,
+          toolCalls,
+          // Backend có thể đã bỏ link bịa khỏi câu trả lời; giữ text đã stream nếu không có reply.
+          content: reply?.trim() ? reply : message.content,
+        }))
       } catch (error) {
         if (!isCurrent()) return
         flushDeltas()

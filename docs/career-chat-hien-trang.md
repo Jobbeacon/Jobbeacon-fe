@@ -80,7 +80,7 @@ type AgentReply = { reply: string; toolCalls: AgentToolCall[] }
 
 | Hàm | Method & endpoint | Body | Trả về |
 |---|---|---|---|
-| `streamAgentMessage(message, { signal, onToolCall, onDelta })` | `POST /api/v1/chat/stream` (`Accept: text/event-stream`) | `{ message }` | `{ toolCalls }` khi nhận `done` |
+| `streamAgentMessage(message, { signal, onToolCall, onDelta })` | `POST /api/v1/chat/stream` (`Accept: text/event-stream`) | `{ message }` | `{ reply, toolCalls }` khi nhận `done` |
 | `sendAgentMessage(message)` | `POST /api/v1/chat` | `{ message }` | `AgentReply` (giữ lại, UI không còn dùng) |
 | `clearAgentSession()` | `DELETE /api/v1/chat` | — | `void` |
 
@@ -94,7 +94,7 @@ type AgentReply = { reply: string; toolCalls: AgentToolCall[] }
 |---|---|---|
 | `tool_call` | `{name, args}` | `onToolCall` → dòng trạng thái |
 | `delta` | `{text}` | `onDelta` → nối vào câu trả lời |
-| `done` | `{tool_calls: [{name, success}]}` | resolve `{ toolCalls }` |
+| `done` | `{reply, tool_calls: [{name, success}]}` | resolve `{ reply, toolCalls }`. `reply` là câu trả lời cuối đã bỏ link không có trong kết quả tool; hook thay `content` bằng nó |
 | `error` | `{message}` | ném `ApiError(message, 200)`; BE không lưu lượt này |
 
 - Stream đóng mà không có `done`/`error`, hoặc lỗi mạng → `ApiError('Kết nối bị gián đoạn. Vui lòng thử lại.', 0)`.
@@ -111,7 +111,7 @@ Trả về `{ messages, isStreaming, sendMessage, stop, retry, resetConversation
 - **`sendMessage(content)`**: trim, bỏ qua nếu rỗng hoặc đang stream; thêm tin `user` + tin `assistant` rỗng `status: 'streaming'`, tạo `AbortController`, gọi `streamAgentMessage`.
   - `delta` gom vào buffer, flush vào state mỗi `requestAnimationFrame`; có text thì xoá `activity`.
   - `tool_call` → `activity` tiếng Việt: `search_jobs` → "Đang tìm việc: <keywords · skills · tỉnh · ngành · loại hình · lương>", `get_job_detail` → "Đang xem chi tiết tin tuyển dụng…".
-  - Kết thúc: `done` → `status: 'done'`; lỗi → `status: 'error'`, giữ text đã nhận, `errorMessage` (message BE hoặc fallback), `retryOf`; bấm Dừng → `status: 'stopped'`.
+  - Kết thúc: `done` → `status: 'done'`, `content` = `reply` của `done` (nếu có); lỗi → `status: 'error'`, giữ text đã nhận, `errorMessage` (message BE hoặc fallback), `retryOf`; bấm Dừng → `status: 'stopped'`.
   - Mỗi request có id; reset/rời/unmount tăng id nên mọi callback đến muộn bị bỏ qua.
 - **`stop()`**: abort request hiện tại. Nút Dừng bỏ qua click trong 400ms đầu sau khi bắt đầu stream (tránh double-click Gửi trúng Dừng).
 - **`retry(messageId)`**: xoá cặp tin user + assistant lỗi (BE không lưu lượt lỗi) rồi gửi lại `retryOf`. Nút "Gửi lại" bị disable khi đang có tin khác stream.

@@ -16,7 +16,7 @@ export type CurrentUser = {
 }
 
 export async function getMe(signal?: AbortSignal) {
-  const response = await apiClient.get<ApiEnvelope<unknown>>('/api/v1/users/me', { signal })
+  const response = await apiClient.get<ApiEnvelope<unknown>>('/jobbeacon-be/api/v1/users/me', { signal })
   return camelizeKeys<CurrentUser>(unwrap(response))
 }
 

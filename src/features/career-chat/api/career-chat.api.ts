@@ -51,6 +51,8 @@ type StreamDeltaDto = {
 }
 
 type StreamDoneDto = {
+  // Câu trả lời cuối, đã bỏ link không có trong kết quả tool: thay cho phần text đã stream.
+  reply?: string | null
   tool_calls?: { name: string; success: boolean }[] | null
 }
 
@@ -81,7 +83,7 @@ function createAbortError() {
 export async function streamAgentMessage(
   message: string,
   { signal, onToolCall, onDelta }: StreamAgentMessageOptions = {},
-): Promise<{ toolCalls: AgentToolCall[] }> {
+): Promise<{ reply?: string; toolCalls: AgentToolCall[] }> {
   let response: Response
   try {
     response = await backendService.fetch(CHAT_STREAM_ENDPOINT, {
@@ -117,8 +119,9 @@ export async function streamAgentMessage(
           break
         }
         case 'done': {
-          const { tool_calls } = parseEventData<StreamDoneDto>(data)
+          const { reply, tool_calls } = parseEventData<StreamDoneDto>(data)
           return {
+            reply: reply ?? undefined,
             toolCalls: (tool_calls ?? []).map(({ name, success }) => ({ name, success, args: {} })),
           }
         }
