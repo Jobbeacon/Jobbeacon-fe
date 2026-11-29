@@ -23,6 +23,15 @@ jobs:
           node-version: "22"
           cache: npm
       - run: npm ci && npm run lint && npm run build
+      # A broken nginx config builds fine and only fails on the VM (the container restarts until the deploy
+      # times out), so check it here with the same nginx image the Dockerfile uses.
+      - name: Check nginx config
+        run: |
+          image=$(grep -m1 -oE '^FROM nginx[^ ]*' Dockerfile | cut -d' ' -f2)
+          docker run --rm \
+            -v "$PWD/nginx.conf:/etc/nginx/conf.d/default.conf:ro" \
+            -v "$PWD/nginx-common.conf:/etc/nginx/common.conf:ro" \
+            "$image" nginx -t
 
   image:
     if: github.event_name == 'push'
