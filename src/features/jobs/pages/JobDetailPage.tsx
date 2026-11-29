@@ -21,6 +21,7 @@ import {
 import { sanitizeHtml, toComparableText } from '../../../shared/utils/sanitize-html'
 import { useSavedJob } from '../../saved-jobs/hooks/useSavedJob'
 import { CompanyLogo } from '../components/CompanyLogo'
+import { JobAssistantPanel } from '../components/JobAssistantPanel'
 import { JobCard } from '../components/JobCard'
 import { useJobDetail } from '../hooks/useJobDetail'
 import { useTrackJobInteraction } from '../hooks/useTrackJobInteraction'
@@ -147,6 +148,7 @@ function JobDetailContent({ job }: { job: JobDetail }) {
 
         <JobDescription html={job.descriptionHtml} />
         <JobBenefits html={job.benefitsHtml} descriptionHtml={job.descriptionHtml} />
+        <JobAssistantPanel jobId={job.id} />
       </article>
 
       <aside className={styles.side}>

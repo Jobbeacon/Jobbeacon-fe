@@ -5,7 +5,6 @@ type ProfileSummaryCardProps = {
   profile: UserProfile & { emailVerified: boolean | null }
   currentTitle?: string | null
   summary: string
-  openToWork?: boolean
 }
 
 function getInitials(name: string, email: string) {
@@ -18,7 +17,7 @@ function getInitials(name: string, email: string) {
     .join('')
 }
 
-export function ProfileSummaryCard({ profile, currentTitle, summary, openToWork }: ProfileSummaryCardProps) {
+export function ProfileSummaryCard({ profile, currentTitle, summary }: ProfileSummaryCardProps) {
   return (
     <aside className={styles.card} aria-labelledby="profile-summary-title">
       <div className={styles.summary}>
@@ -38,7 +37,6 @@ export function ProfileSummaryCard({ profile, currentTitle, summary, openToWork 
           ) : profile.emailVerified === false ? (
             <span className={`${styles.badge} ${styles.badgeMuted}`}>Chưa xác thực</span>
           ) : null}
-          {openToWork ? <span className={`${styles.badge} ${styles.badgeOpen}`}>Đang tìm việc</span> : null}
         </div>
       </div>
 

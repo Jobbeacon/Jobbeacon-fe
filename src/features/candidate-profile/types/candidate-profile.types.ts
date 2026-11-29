@@ -118,6 +118,7 @@ export type CvProfileSkillApiDto = {
   confidence: number | null
   experience_months: number | null
   last_used_at: string | null
+  manual: boolean | null
 }
 
 export type CvProfileApiDto = {
@@ -157,11 +158,13 @@ export type CvProfileSkill = {
   confidence: number | null
   experienceMonths: number | null
   lastUsedAt: string | null
+  /** Added by the user: kept when a new CV is uploaded. */
+  manual: boolean
 }
 
 export type CvProfile = {
   id: string
-  // false: profile chỉ có skill nhập tay, chưa upload CV
+  // true khi hồ sơ có nội dung (từ CV tải lên hoặc tự nhập); false: profile chỉ có skill nhập tay
   hasCv: boolean
   currentTitle: string | null
   summary: string | null
@@ -186,4 +189,27 @@ export type CvProfileSkills = {
 export type SkillSearchItem = {
   id: string
   name: string
+}
+
+/** Hồ sơ tự nhập (PUT /me/cv-profile): thay toàn bộ các trường dưới đây, kỹ năng giữ nguyên. */
+export type CvProfileUpdate = {
+  currentTitle: string
+  summary: string
+  /** null: để backend tự tính từ các mục kinh nghiệm. */
+  totalMonthsExperience: number | null
+  experiences: {
+    title: string
+    company: string
+    startDate: string
+    endDate: string
+    current: boolean
+    description: string
+  }[]
+  educations: {
+    school: string
+    degree: string
+    major: string
+    startDate: string
+    endDate: string
+  }[]
 }

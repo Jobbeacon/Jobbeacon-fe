@@ -14,6 +14,7 @@ import type {
 } from '../types/candidate-profile.types'
 import { MAX_DESIRED_TITLES, MAX_PROVINCES, MAX_TITLE_LENGTH } from '../utils/job-preference-form'
 import { Combobox } from './Combobox'
+import controls from './form-controls.module.css'
 import styles from './ProfileForm.module.css'
 
 // So khớp không dấu: "ha noi" ra "Hà Nội".
@@ -118,166 +119,177 @@ export function ProfileForm({
     <form className={styles.card} onSubmit={handleSubmit}>
       <div className={styles.header}>
         <h2>Sở thích tìm việc</h2>
-        {isNew ? <p>Bạn chưa khai sở thích tìm việc. Điền thông tin để nhận gợi ý phù hợp hơn.</p> : null}
+        <p>
+          {isNew
+            ? 'Bạn chưa khai sở thích tìm việc. Điền thông tin để nhận gợi ý phù hợp hơn.'
+            : 'Dùng để gợi ý việc làm phù hợp với bạn.'}
+        </p>
       </div>
 
-      <label className={styles.toggle}>
-        <input
-          type="checkbox"
-          checked={value.openToWork}
-          onChange={(event) => update('openToWork', event.target.checked)}
-        />
-        <span>Tôi đang tìm việc</span>
-      </label>
+      <div className={controls.stack}>
+        <div className={controls.row}>
+          <div className={controls.field}>
+            <label className={controls.label} htmlFor="titleInput">
+              Vị trí mong muốn <span className={controls.labelHint}>tối đa {MAX_DESIRED_TITLES}</span>
+            </label>
+            <div className={controls.tagBox}>
+              {value.desiredTitles.map((title) => (
+                <span key={title} className={controls.tag}>
+                  {title}
+                  <button
+                    type="button"
+                    onClick={() => update('desiredTitles', value.desiredTitles.filter((item) => item !== title))}
+                    aria-label={`Xóa vị trí ${title}`}
+                  >
+                    <X aria-hidden="true" />
+                  </button>
+                </span>
+              ))}
+              {canAddTitle ? (
+                <input
+                  id="titleInput"
+                  className={controls.tagInput}
+                  value={titleInput}
+                  maxLength={MAX_TITLE_LENGTH}
+                  placeholder={value.desiredTitles.length === 0 ? 'VD: Backend Developer' : 'Thêm vị trí'}
+                  onChange={(event) => setTitleInput(event.target.value)}
+                  onKeyDown={handleTitleKeyDown}
+                  onBlur={addTitle}
+                />
+              ) : null}
+            </div>
+            <p className={controls.hint}>Nhấn Enter để thêm.</p>
+          </div>
 
-      <div className={styles.field}>
-        <label htmlFor="titleInput">
-          Vị trí mong muốn <span className={styles.hint}>(tối đa {MAX_DESIRED_TITLES})</span>
-        </label>
-        <div className={styles.tagEditor}>
-          {value.desiredTitles.map((title) => (
-            <span key={title} className={styles.tag}>
-              {title}
-              <button
-                type="button"
-                onClick={() => update('desiredTitles', value.desiredTitles.filter((item) => item !== title))}
-                aria-label={`Xóa vị trí ${title}`}
-              >
-                <X aria-hidden="true" />
-              </button>
-            </span>
-          ))}
-          {canAddTitle ? (
-            <input
-              id="titleInput"
-              className={styles.tagInput}
-              value={titleInput}
-              maxLength={MAX_TITLE_LENGTH}
-              placeholder="VD: Backend Developer"
-              onChange={(event) => setTitleInput(event.target.value)}
-              onKeyDown={handleTitleKeyDown}
-              onBlur={addTitle}
-            />
-          ) : null}
+          <div className={controls.field}>
+            <label className={controls.label} htmlFor="provinceSelect">
+              Tỉnh/thành <span className={controls.labelHint}>tối đa {MAX_PROVINCES}</span>
+            </label>
+            <div className={controls.tagBox}>
+              {value.provinceIds.map((id) => (
+                <span key={id} className={controls.tag}>
+                  {provinceName(id)}
+                  <button
+                    type="button"
+                    onClick={() => update('provinceIds', value.provinceIds.filter((item) => item !== id))}
+                    aria-label={`Xóa ${provinceName(id)}`}
+                  >
+                    <X aria-hidden="true" />
+                  </button>
+                </span>
+              ))}
+              {value.provinceIds.length < MAX_PROVINCES ? (
+                <Combobox
+                  id="provinceSelect"
+                  variant="inline"
+                  openWhenEmpty
+                  value={provinceInput}
+                  onValueChange={setProvinceInput}
+                  options={availableProvinces}
+                  status={provinces.length === 0 ? 'Đang tải danh sách tỉnh/thành...' : 'Không tìm thấy tỉnh/thành.'}
+                  placeholder={value.provinceIds.length === 0 ? 'Chọn tỉnh/thành' : 'Thêm tỉnh/thành'}
+                  onSelect={(province) => addProvince(province.id)}
+                />
+              ) : null}
+            </div>
+            <p className={controls.hint}>Gõ để tìm, ví dụ "ha noi".</p>
+          </div>
         </div>
-      </div>
 
-      <div className={styles.field}>
-        <label htmlFor="provinceSelect">
-          Tỉnh/thành <span className={styles.hint}>(tối đa {MAX_PROVINCES})</span>
-        </label>
-        <div className={styles.tagEditor}>
-          {value.provinceIds.map((id) => (
-            <span key={id} className={styles.tag}>
-              {provinceName(id)}
-              <button
-                type="button"
-                onClick={() => update('provinceIds', value.provinceIds.filter((item) => item !== id))}
-                aria-label={`Xóa ${provinceName(id)}`}
-              >
-                <X aria-hidden="true" />
-              </button>
-            </span>
-          ))}
-          {value.provinceIds.length < MAX_PROVINCES ? (
-            <Combobox
-              id="provinceSelect"
-              compact
-              openWhenEmpty
-              value={provinceInput}
-              onValueChange={setProvinceInput}
-              options={availableProvinces}
-              status={provinces.length === 0 ? 'Đang tải danh sách tỉnh/thành...' : 'Không tìm thấy tỉnh/thành.'}
-              placeholder="Thêm tỉnh/thành"
-              onSelect={(province) => addProvince(province.id)}
-            />
-          ) : null}
-        </div>
-      </div>
-
-      <fieldset className={styles.field}>
-        <legend>Hình thức làm việc</legend>
-        <div className={styles.choices}>
-          {employmentTypes.map((type) => (
-            <label key={type} className={styles.choice}>
+        <fieldset className={controls.field}>
+          <legend className={`${controls.label} ${styles.legend}`}>Hình thức làm việc</legend>
+          <div className={controls.checks}>
+            {employmentTypes.map((type) => (
+              <label key={type} className={controls.check}>
+                <input
+                  type="checkbox"
+                  checked={value.employmentTypes.includes(type)}
+                  onChange={() => toggleEmploymentType(type)}
+                />
+                {EMPLOYMENT_TYPE_LABELS[type]}
+              </label>
+            ))}
+            <label className={controls.check}>
               <input
                 type="checkbox"
-                checked={value.employmentTypes.includes(type)}
-                onChange={() => toggleEmploymentType(type)}
+                checked={value.remoteOk}
+                onChange={(event) => update('remoteOk', event.target.checked)}
               />
-              <span>{EMPLOYMENT_TYPE_LABELS[type]}</span>
+              Chấp nhận remote
             </label>
-          ))}
-          <label className={styles.choice}>
+          </div>
+        </fieldset>
+
+        <fieldset className={controls.field}>
+          <legend className={`${controls.label} ${styles.legend}`}>Mức lương kỳ vọng</legend>
+          <div className={styles.salaryRow}>
+            <input
+              className={controls.control}
+              aria-label={`Lương tối thiểu (${salaryUnit})`}
+              inputMode="decimal"
+              value={value.salaryMin}
+              placeholder={`Từ (${salaryUnit})`}
+              onChange={(event) => update('salaryMin', event.target.value)}
+            />
+            <span className={styles.salaryDash} aria-hidden="true">
+              –
+            </span>
+            <input
+              className={controls.control}
+              aria-label={`Lương tối đa (${salaryUnit})`}
+              inputMode="decimal"
+              value={value.salaryMax}
+              placeholder={`Đến (${salaryUnit})`}
+              onChange={(event) => update('salaryMax', event.target.value)}
+            />
+            <select
+              className={controls.control}
+              aria-label="Tiền tệ"
+              value={value.currency}
+              onChange={(event) => update('currency', event.target.value as SalaryCurrency)}
+            >
+              {CURRENCIES.map((currency) => (
+                <option key={currency} value={currency}>
+                  {currency}
+                </option>
+              ))}
+            </select>
+            <select
+              className={controls.control}
+              aria-label="Kỳ trả lương"
+              value={value.salaryPeriod}
+              onChange={(event) => update('salaryPeriod', event.target.value as SalaryPeriod)}
+            >
+              {salaryPeriods.map((period) => (
+                <option key={period} value={period}>
+                  {SALARY_PERIOD_LABELS[period]}
+                </option>
+              ))}
+            </select>
+          </div>
+          <label className={controls.check}>
             <input
               type="checkbox"
-              checked={value.remoteOk}
-              onChange={(event) => update('remoteOk', event.target.checked)}
+              checked={value.salaryNegotiable}
+              onChange={(event) => update('salaryNegotiable', event.target.checked)}
             />
-            <span>Chấp nhận remote</span>
+            Có thể thỏa thuận
           </label>
-        </div>
-      </fieldset>
+        </fieldset>
 
-      <fieldset className={styles.field}>
-        <legend>Mức lương kỳ vọng</legend>
-        <div className={styles.salaryRow}>
-          <input
-            aria-label={`Lương tối thiểu (${salaryUnit})`}
-            inputMode="decimal"
-            value={value.salaryMin}
-            placeholder={`Từ (${salaryUnit})`}
-            onChange={(event) => update('salaryMin', event.target.value)}
-          />
-          <span className={styles.salaryDash}>–</span>
-          <input
-            aria-label={`Lương tối đa (${salaryUnit})`}
-            inputMode="decimal"
-            value={value.salaryMax}
-            placeholder={`Đến (${salaryUnit})`}
-            onChange={(event) => update('salaryMax', event.target.value)}
-          />
-          <select
-            aria-label="Tiền tệ"
-            value={value.currency}
-            onChange={(event) => update('currency', event.target.value as SalaryCurrency)}
-          >
-            {CURRENCIES.map((currency) => (
-              <option key={currency} value={currency}>{currency}</option>
-            ))}
-          </select>
-          <select
-            aria-label="Kỳ trả lương"
-            value={value.salaryPeriod}
-            onChange={(event) => update('salaryPeriod', event.target.value as SalaryPeriod)}
-          >
-            {salaryPeriods.map((period) => (
-              <option key={period} value={period}>{SALARY_PERIOD_LABELS[period]}</option>
-            ))}
-          </select>
+        <div className={controls.actions}>
+          <button className={controls.primary} type="submit" disabled={isSubmitting}>
+            {isSubmitting ? 'Đang lưu...' : 'Lưu sở thích'}
+          </button>
+          {notice ? (
+            <p
+              className={notice.tone === 'error' ? `${styles.notice} ${styles.noticeError}` : styles.notice}
+              role={notice.tone === 'error' ? 'alert' : 'status'}
+            >
+              {notice.message}
+            </p>
+          ) : null}
         </div>
-        <label className={styles.choice}>
-          <input
-            type="checkbox"
-            checked={value.salaryNegotiable}
-            onChange={(event) => update('salaryNegotiable', event.target.checked)}
-          />
-          <span>Có thể thỏa thuận</span>
-        </label>
-      </fieldset>
-
-      <div className={styles.actions}>
-        <button className={styles.submit} type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Đang lưu...' : 'Lưu sở thích'}
-        </button>
-        {notice ? (
-          <p
-            className={notice.tone === 'error' ? `${styles.notice} ${styles.noticeError}` : styles.notice}
-            role={notice.tone === 'error' ? 'alert' : 'status'}
-          >
-            {notice.message}
-          </p>
-        ) : null}
       </div>
     </form>
   )
