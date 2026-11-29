@@ -79,7 +79,6 @@ export function CandidateProfilePage() {
               profile={resolvedProfile}
               currentTitle={cvProfile.profile?.currentTitle}
               summary={cvProfile.profile?.summary?.trim() ?? ''}
-              openToWork={savedPreference?.openToWork}
             />
 
             <div className={styles.main}>
@@ -105,8 +104,10 @@ export function CandidateProfilePage() {
                 error={cvProfile.error}
                 isUploading={cvProfile.isUploading}
                 isDeleting={cvProfile.isDeleting}
+                isSaving={cvProfile.isSaving}
                 onRetry={cvProfile.retry}
                 onUpload={cvProfile.upload}
+                onSave={cvProfile.save}
                 onDelete={cvProfile.remove}
                 onAddSkill={cvProfile.addSkill}
                 onRemoveSkill={cvProfile.removeSkill}

@@ -22,7 +22,11 @@ type ComboboxProps = {
   disabled?: boolean
   /** Mở danh sách ngay khi focus, kể cả khi chưa gõ. */
   openWhenEmpty?: boolean
-  compact?: boolean
+  /**
+   * boxed: ô nhập có viền và icon tìm kiếm. inline: chỉ còn chữ, để đặt trong một khung khác (vd. ô chứa tag),
+   * khung ngoài lo viền và focus.
+   */
+  variant?: 'boxed' | 'inline'
 }
 
 export function Combobox({
@@ -37,7 +41,7 @@ export function Combobox({
   ariaLabel,
   disabled = false,
   openWhenEmpty = false,
-  compact = false,
+  variant = 'boxed',
 }: ComboboxProps) {
   const listId = useId()
   const [isOpen, setIsOpen] = useState(false)
@@ -70,9 +74,9 @@ export function Combobox({
   }
 
   return (
-    <div className={compact ? `${styles.combobox} ${styles.compact}` : styles.combobox}>
+    <div className={variant === 'inline' ? `${styles.combobox} ${styles.inline}` : styles.combobox}>
       <label className={styles.inputWrap}>
-        <Search aria-hidden="true" />
+        {variant === 'boxed' ? <Search aria-hidden="true" /> : null}
         <input
           id={id}
           role="combobox"
