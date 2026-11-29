@@ -1,0 +1,164 @@
+/* Layout of the CV profile form; fields, controls and buttons come from form-controls.module.css. */
+
+/* "3 năm 5 tháng" as one control, as tall as the others. */
+.duration {
+  display: flex;
+  height: 44px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+  border: 1px solid #dbe3ec;
+  border-radius: 10px;
+  background: #fff;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.duration:focus-within {
+  border-color: #087cf0;
+  box-shadow: 0 0 0 4px rgba(8, 124, 240, 0.12);
+}
+
+.duration input {
+  width: 44px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px dashed #c5d3e2;
+  outline: none;
+  color: #142a47;
+  background: transparent;
+  font: inherit;
+  font-size: 0.95rem;
+  text-align: center;
+  -moz-appearance: textfield;
+}
+
+.duration input::-webkit-outer-spin-button,
+.duration input::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+.duration span {
+  margin-right: 10px;
+  color: #687d98;
+  font-size: var(--text-sm);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 20px;
+  border-top: 1px solid #eef2f6;
+}
+
+.group h4 {
+  margin: 0;
+  color: #142a47;
+  font-size: var(--text-base);
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid #e5ebf2;
+  border-radius: 12px;
+  background: #fbfdff;
+}
+
+.itemHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #416685;
+  font-size: var(--text-sm);
+}
+
+.itemActions {
+  display: flex;
+  gap: 4px;
+}
+
+.itemActions button {
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e5ebf2;
+  border-radius: 8px;
+  color: #416685;
+  background: #fff;
+  cursor: pointer;
+}
+
+.itemActions button:last-child {
+  color: #d64545;
+}
+
+.itemActions button:hover:not(:disabled) {
+  background: #f6f9fc;
+}
+
+.itemActions button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.itemActions button:focus-visible {
+  outline: 2px solid #087cf0;
+  outline-offset: 2px;
+}
+
+.itemActions svg {
+  width: 15px;
+  height: 15px;
+}
+
+.add {
+  display: inline-flex;
+  height: 40px;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+  border: 1px dashed #c9dbee;
+  border-radius: 10px;
+  color: #087cf0;
+  background: #f7fbff;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.add:hover:not(:disabled) {
+  border-color: #087cf0;
+}
+
+.add:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.add:focus-visible {
+  outline: 2px solid #087cf0;
+  outline-offset: 2px;
+}
+
+.add svg {
+  width: 16px;
+  height: 16px;
+}
+
+.error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 9px;
+  color: #b23a3a;
+  background: #fdf1f1;
+  font-size: var(--text-sm);
+}

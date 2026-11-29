@@ -10,6 +10,7 @@ import type {
   CvProfileSkillApiDto,
   CvProfileSkills,
   CvProfileSkillsApiDto,
+  CvProfileUpdate,
   JobPreference,
   JobPreferenceApiDto,
   JobPreferenceRequestDto,
@@ -65,6 +66,7 @@ function toCvSkill(dto: CvProfileSkillApiDto): CvProfileSkill {
     confidence: dto.confidence ?? null,
     experienceMonths: dto.experience_months ?? null,
     lastUsedAt: dto.last_used_at ?? null,
+    manual: dto.manual ?? false,
   }
 }
 
@@ -166,6 +168,30 @@ export async function extractCvProfile(file: File, signal?: AbortSignal) {
 }
 
 /** Xóa CV profile; coi như thành công nếu profile đã không tồn tại. */
+export async function updateCvProfile(update: CvProfileUpdate) {
+  const response = await backendService.put<ApiResponse<CvProfileApiDto>>(CV_PROFILE_ENDPOINT, {
+    current_title: update.currentTitle,
+    summary: update.summary,
+    total_months_experience: update.totalMonthsExperience,
+    experiences: update.experiences.map((item) => ({
+      title: item.title,
+      company: item.company,
+      start_date: item.startDate,
+      end_date: item.current ? '' : item.endDate,
+      current: item.current,
+      description: item.description,
+    })),
+    educations: update.educations.map((item) => ({
+      school: item.school,
+      degree: item.degree,
+      major: item.major,
+      start_date: item.startDate,
+      end_date: item.endDate,
+    })),
+  })
+  return toCvProfile(response.data)
+}
+
 export async function deleteCvProfile(signal?: AbortSignal) {
   try {
     await backendService.delete<ApiResponse<null>>(CV_PROFILE_ENDPOINT, { signal })

@@ -7,8 +7,9 @@ import {
   extractCvProfile,
   getCvProfile,
   getCvProfileSkills,
+  updateCvProfile,
 } from '../api/candidate-profile.api'
-import type { CvProfile, CvProfileSkills, SkillSearchItem } from '../types/candidate-profile.types'
+import type { CvProfile, CvProfileSkills, CvProfileUpdate, SkillSearchItem } from '../types/candidate-profile.types'
 
 type CvProfileState = {
   profile: CvProfile | null
@@ -67,6 +68,7 @@ export function useCvProfile() {
   const [requestVersion, setRequestVersion] = useState(0)
   const [isUploading, setIsUploading] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
+  const [isSaving, setIsSaving] = useState(false)
   const pendingSkillIds = useRef(new Set<string>())
 
   useEffect(() => {
@@ -104,6 +106,20 @@ export function useCvProfile() {
       return toActionError(error, 'Không thể xử lý CV. Vui lòng thử lại.')
     } finally {
       setIsUploading(false)
+    }
+  }, [])
+
+  /** Lưu hồ sơ tự nhập hoặc chỉnh sửa. Trả về null nếu thành công, ngược lại là lỗi. */
+  const save = useCallback(async (update: CvProfileUpdate) => {
+    setIsSaving(true)
+    try {
+      const profile = await updateCvProfile(update)
+      setState({ profile, isLoading: false, error: null })
+      return null
+    } catch (error) {
+      return toActionError(error, 'Không thể lưu hồ sơ. Vui lòng thử lại.')
+    } finally {
+      setIsSaving(false)
     }
   }, [])
 
@@ -182,5 +198,5 @@ export function useCvProfile() {
     [applySkills],
   )
 
-  return { ...state, retry, upload, isUploading, remove, isDeleting, addSkill, removeSkill }
+  return { ...state, retry, upload, isUploading, save, isSaving, remove, isDeleting, addSkill, removeSkill }
 }

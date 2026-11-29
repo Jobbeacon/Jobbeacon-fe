@@ -3,12 +3,14 @@
   margin-top: 12px;
 }
 
-.compact {
-  width: 220px;
+/* Inside another control (a tag box): no border of its own, grows to fill the row. */
+.inline {
+  min-width: 110px;
+  flex: 1;
   margin-top: 0;
 }
 
-.compact .popover {
+.inline .popover {
   right: auto;
   width: max(100%, 260px);
 }
@@ -17,9 +19,9 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 42px;
-  padding: 0 12px;
-  border: 1px solid #e5ebf2;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid #dbe3ec;
   border-radius: 10px;
   background: #fff;
   transition: border-color 0.16s ease, box-shadow 0.16s ease;
@@ -106,10 +108,16 @@
   color: #b23a3a;
 }
 
-.compact .inputWrap {
-  min-height: 34px;
+.inline .inputWrap,
+.inline .inputWrap:focus-within {
+  min-height: 32px;
+  padding: 0 6px;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
 }
 
-.combobox.compact .inputWrap input {
-  padding: 6px 0;
+.combobox.inline .inputWrap input {
+  height: 32px;
+  padding: 0;
 }
