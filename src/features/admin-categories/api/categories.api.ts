@@ -3,7 +3,7 @@ import { camelizeKeys, snakeizeKeys, unwrap } from '../../../shared/api/case'
 import type { ApiEnvelope } from '../../../shared/api/case'
 import type { CategoryInput, CategoryNode } from '../types/category.types'
 
-const BASE = '/api/v1/admin/categories'
+const BASE = '/jobbeacon-be/api/v1/admin/categories'
 
 // Cây đầy đủ 3 cấp.
 export async function getCategoryTree(signal?: AbortSignal) {

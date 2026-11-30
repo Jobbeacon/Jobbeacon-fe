@@ -4,6 +4,7 @@ import Markdown, { type Components } from 'react-markdown'
 import { Link } from 'react-router-dom'
 import remarkGfm from 'remark-gfm'
 import type { ChatMessage as ChatMessageModel } from '../types/career-chat.types'
+import { ChatJobCards } from './ChatJobCards'
 import styles from './CareerChat.module.css'
 
 const markdownComponents: Components = {
@@ -60,6 +61,8 @@ export const ChatMessage = memo(function ChatMessage({ message, onRetry, isRetry
             </Markdown>
           </div>
         )}
+
+        {message.jobs && message.jobs.length > 0 && <ChatJobCards jobs={message.jobs} />}
 
         {isStreaming && message.activity && (
           <div className={styles.activity} role="status">

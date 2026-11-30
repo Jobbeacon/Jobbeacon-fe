@@ -3,7 +3,7 @@ import { camelizeKeys, snakeizeKeys, toQuery, unwrap } from '../../../shared/api
 import type { ApiEnvelope, Page } from '../../../shared/api/case'
 import type { UserDetail, UserQuery, UserRow, UserStats, UserUpdate } from '../types/user.types'
 
-const BASE = '/api/v1/admin/users'
+const BASE = '/jobbeacon-be/api/v1/admin/users'
 
 export async function getUserStats(signal?: AbortSignal) {
   const response = await apiClient.get<ApiEnvelope<unknown>>(`${BASE}/stats`, { signal })
