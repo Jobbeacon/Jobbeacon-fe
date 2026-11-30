@@ -78,6 +78,10 @@ function describeToolCall({ name, args }: AgentToolCallEvent) {
       return describeSearchJobs(args)
     case 'get_job_detail':
       return 'Đang xem chi tiết tin tuyển dụng…'
+    case 'get_my_profile':
+      return 'Đang đọc hồ sơ của bạn…'
+    case 'match_job_with_cv':
+      return 'Đang chấm độ phù hợp với CV…'
     default:
       return 'Đang xử lý…'
   }
@@ -159,6 +163,11 @@ export function useCareerChat() {
             if (!isCurrent() || controller.signal.aborted) return
             flushDeltas()
             updateAssistant(() => ({ activity: describeToolCall(toolCall) }))
+          },
+          onJobs: (jobs) => {
+            if (!isCurrent() || controller.signal.aborted) return
+            flushDeltas()
+            updateAssistant(() => ({ jobs }))
           },
           onDelta: (delta) => {
             if (!isCurrent() || controller.signal.aborted) return
