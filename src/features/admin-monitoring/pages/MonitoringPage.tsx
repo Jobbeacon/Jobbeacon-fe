@@ -1,13 +1,16 @@
-import { useState } from 'react'
 import { ExternalLink } from 'lucide-react'
-import { getGrafanaUrl, MONITORING_DASHBOARDS } from '../api/monitoring.api'
+import { useSearchParams } from 'react-router-dom'
+import { dashboardUrl, getGrafanaUrl, MONITORING_DASHBOARDS } from '../api/monitoring.api'
 import { useTheme } from '../../../shared/components/admin'
 
 // Nhúng dashboard Grafana đã provision sẵn (xem grafana/provisioning/dashboards). Yêu cầu Grafana bật
 // GF_SECURITY_ALLOW_EMBEDDING=true và GF_AUTH_ANONYMOUS_ENABLED=true (xem jobbeacon-deployment/docker-compose.yml).
 export function MonitoringPage() {
   const grafanaUrl = getGrafanaUrl()
-  const [activeIndex, setActiveIndex] = useState(0)
+  // Dashboard đang xem nằm trên URL (?dashboard=crawler) để cảnh báo hệ thống mở thẳng đúng dashboard.
+  const [params, setParams] = useSearchParams()
+  const activeIndex = Math.max(0, MONITORING_DASHBOARDS.findIndex((dashboard) => dashboard.key === params.get('dashboard')))
+  const setActiveIndex = (index: number) => setParams({ dashboard: MONITORING_DASHBOARDS[index].key }, { replace: true })
   const active = MONITORING_DASHBOARDS[activeIndex]
   const { theme } = useTheme()
 
@@ -29,10 +32,10 @@ export function MonitoringPage() {
           <section className="sheet">
             <div className="toolbar">
               {MONITORING_DASHBOARDS.length > 1 && (
-                <div className="switch" role="tablist">
+                <div className="switch monitor-tabs" role="tablist" aria-label="Dashboard giám sát">
                   {MONITORING_DASHBOARDS.map((dashboard, index) => (
                     <button
-                      key={dashboard.path}
+                      key={dashboard.key}
                       type="button"
                       role="tab"
                       aria-selected={index === activeIndex}
@@ -46,7 +49,7 @@ export function MonitoringPage() {
               <p className="count">{active.description}</p>
               <a
                 className="btn ghost"
-                href={`${grafanaUrl}${active.path}?orgId=1&theme=${theme}`}
+                href={dashboardUrl(grafanaUrl, active, theme, false)}
                 target="_blank"
                 rel="noreferrer"
               >
@@ -55,9 +58,9 @@ export function MonitoringPage() {
               </a>
             </div>
             <iframe
-              key={`${active.path}-${theme}`}
+              key={`${active.key}-${theme}`}
               className="monitor-frame"
-              src={`${grafanaUrl}${active.path}?orgId=1&kiosk&theme=${theme}`}
+              src={dashboardUrl(grafanaUrl, active, theme, true)}
               title={active.title}
               loading="lazy"
             />

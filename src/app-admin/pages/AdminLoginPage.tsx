@@ -1,23 +1,30 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import { AlertCircle, ArrowUpRight, Eye, EyeOff, Lock, Mail } from 'lucide-react'
 import { Navigate, useSearchParams } from 'react-router-dom'
-import { getAuthErrorMessage, loginWithEmail, loginWithGoogle, logout } from '../../features/auth/api/auth.api'
+import { getUserSiteUrl } from '../../app/config/env'
+import { getAuthErrorMessage, loginWithEmail, logout } from '../../features/auth/api/auth.api'
 import { ApiError } from '../../shared/api/api-client'
-import logoUrl from '../assets/logo.svg'
+import { useTheme } from '../../shared/components/admin'
+import { brandLogo } from '../utils/brand-logo'
 import { DENIED_MESSAGE, getMe, isActiveAdmin } from '../api/me.api'
 import { useAdminAuthState } from '../session/use-auth-state'
 
 type Verdict = { uid: string; admin: boolean; error?: string }
 
+// Admin chỉ đăng nhập bằng email/mật khẩu (không có Google).
 export function AdminLoginPage() {
-  const { user, isInitializing } = useAdminAuthState()
+  const { user } = useAdminAuthState()
+  const { theme } = useTheme()
   const [searchParams] = useSearchParams()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState(searchParams.get('denied') ? DENIED_MESSAGE : '')
   const [submitting, setSubmitting] = useState(false)
   const [verdict, setVerdict] = useState<Verdict | null>(null)
   const uid = user?.uid ?? null
+  const userSiteUrl = getUserSiteUrl()
 
   // Đã đăng nhập Firebase → hỏi backend xem có phải admin không.
   useEffect(() => {
@@ -50,18 +57,19 @@ export function AdminLoginPage() {
     return () => controller.abort()
   }, [uid])
 
-  const checking = isInitializing || (uid !== null && verdict?.uid !== uid)
-  const busy = submitting || checking
+  const verifying = uid !== null && verdict?.uid !== uid
+  const busy = submitting || verifying
 
   if (uid && verdict?.uid === uid && verdict.admin) {
     return <Navigate to="/" replace />
   }
 
-  const run = async (action: () => Promise<unknown>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
     setError('')
     setSubmitting(true)
     try {
-      await action()
+      await loginWithEmail({ email, password })
     } catch (reason) {
       setError(getAuthErrorMessage(reason))
     } finally {
@@ -69,54 +77,91 @@ export function AdminLoginPage() {
     }
   }
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    void run(() => loginWithEmail({ email, password }))
-  }
+  const buttonLabel = submitting ? 'Đang đăng nhập...' : verifying ? 'Đang xác minh quyền...' : 'Đăng nhập'
 
   return (
     <div className="gate">
       <main className="gate-card">
         <div className="gate-brand">
-          <img className="brand-logo" src={logoUrl} alt="JobBeacon" />
+          <img className="gate-logo" src={brandLogo(theme)} alt="JobBeacon" />
           <span className="brand-tag">Admin</span>
         </div>
-        <h1>Quản trị</h1>
-        <p className="lead">Vào bảng vận hành nền tảng. Đây không phải cửa đăng nhập của người tìm việc.</p>
-        <form onSubmit={handleSubmit} onInput={() => setError('')}>
+
+        <h1 className="gate-title">Đăng nhập quản trị</h1>
+        <p className="gate-lead">Dành cho tài khoản quản trị viên của JobBeacon.</p>
+
+        {error ? (
+          <div className="gate-alert" role="alert">
+            <AlertCircle size={16} aria-hidden="true" />
+            <span>{error}</span>
+          </div>
+        ) : null}
+
+        <form className="gate-form" onSubmit={(event) => void handleSubmit(event)}>
           <label className="field">
             <span>Email</span>
-            <input
-              name="email"
-              type="email"
-              autoComplete="username"
-              required
-              placeholder="ten@jobbeacon.vn"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-            />
+            <div className="input-wrap">
+              <Mail className="input-icon" size={16} aria-hidden="true" />
+              <input
+                name="email"
+                type="email"
+                autoComplete="username"
+                autoFocus
+                required
+                disabled={busy}
+                placeholder="ten@jobbeacon.vn"
+                value={email}
+                onChange={(event) => {
+                  setEmail(event.target.value)
+                  setError('')
+                }}
+              />
+            </div>
           </label>
+
           <label className="field">
             <span>Mật khẩu</span>
-            <input
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              required
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-            />
+            <div className="input-wrap">
+              <Lock className="input-icon" size={16} aria-hidden="true" />
+              <input
+                name="password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                required
+                disabled={busy}
+                placeholder="Nhập mật khẩu"
+                value={password}
+                onChange={(event) => {
+                  setPassword(event.target.value)
+                  setError('')
+                }}
+              />
+              <button
+                className="input-action"
+                type="button"
+                onClick={() => setShowPassword((value) => !value)}
+                aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                aria-pressed={showPassword}
+              >
+                {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+              </button>
+            </div>
           </label>
-          <p className="form-error" role="alert">
-            {error}
-          </p>
-          <button className="btn" type="submit" disabled={busy}>
-            {checking && !submitting ? 'Đang kiểm tra...' : 'Vào bảng điều khiển'}
-          </button>
-          <button className="btn ghost" type="button" disabled={busy} onClick={() => void run(loginWithGoogle)}>
-            Đăng nhập với Google
+
+          <button className="btn gate-submit" type="submit" disabled={busy} aria-busy={submitting || verifying}>
+            {submitting || verifying ? <span className="btn-spinner" aria-hidden="true" /> : null}
+            {buttonLabel}
           </button>
         </form>
+
+        {userSiteUrl ? (
+          <p className="gate-foot">
+            Bạn đang tìm việc?{' '}
+            <a href={userSiteUrl}>
+              Đến trang JobBeacon <ArrowUpRight size={14} aria-hidden="true" />
+            </a>
+          </p>
+        ) : null}
       </main>
     </div>
   )

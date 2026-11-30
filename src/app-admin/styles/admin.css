@@ -91,9 +91,8 @@ img { display: block; }
   color: var(--ink);
   text-decoration: none;
 }
-.brand-logo { display: block; width: 150px; height: auto; flex: none; }
+.brand-logo { display: block; width: 128px; height: auto; flex: none; }
 .sidebar-brand { padding: 0 16px 0 18px; }
-.gate-brand .brand-logo { width: 190px; }
 .brand-mark {
   position: relative;
   width: 30px;
@@ -121,7 +120,6 @@ img { display: block; }
   font-size: 11px;
   font-weight: 600;
 }
-.gate-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 24px; }
 .sidebar-nav {
   flex: 1;
   display: flex;
@@ -196,6 +194,163 @@ img { display: block; }
 .theme-toggle svg { width: 16px; height: 16px; }
 .theme-toggle:hover { color: var(--blue-deep); border-color: var(--blue); }
 .main { flex: 1; min-width: 0; }
+
+/* Alert bell (sidebar foot) + panel: system alerts (ADMIN_ALERT) from Grafana via notification-service. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.alert-bell { flex: none; }
+/* The bell sits in the sidebar head; the panel anchors to the (sticky) sidebar, opening just past its right edge at
+   the top. Sticky creates a stacking context,
+   so the sidebar itself needs a z-index for the panel to sit above .main. */
+.sidebar { z-index: 20; }
+.alert-bell__trigger { position: relative; }
+.alert-bell__trigger[aria-expanded="true"] { color: var(--blue-deep); border-color: var(--blue); }
+.alert-bell__badge {
+  position: absolute;
+  top: -6px;
+  right: -7px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border: 2px solid var(--surface);
+  border-radius: 99px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 13px;
+  text-align: center;
+}
+.alert-panel {
+  position: absolute;
+  top: 12px;
+  left: calc(100% + 12px);
+  display: flex;
+  flex-direction: column;
+  width: 380px;
+  max-height: min(560px, calc(100vh - 32px));
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.16);
+}
+.alert-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 14px;
+}
+.alert-panel__body { flex: 1; min-height: 0; overflow-y: auto; }
+.alert-panel__empty {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 32px 20px;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+.alert-panel__foot {
+  padding: 12px 16px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 14px 14px;
+  background: none;
+  color: var(--blue-deep);
+  font-size: 13px;
+  font-weight: 600;
+}
+.alert-panel__foot:hover { background: var(--field); }
+.alert-list { margin: 0; padding: 4px 0; list-style: none; }
+.alert-item {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px 10px 16px;
+}
+.alert-item + .alert-item { border-top: 1px solid var(--line); }
+.alert-item:hover { background: var(--field); }
+.alert-item--unread::before {
+  content: "";
+  position: absolute;
+  top: 18px;
+  left: 6px;
+  width: 6px;
+  height: 6px;
+  border-radius: 99px;
+  background: var(--blue);
+}
+.alert-item__icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  margin-top: 2px;
+  border-radius: 8px;
+}
+.alert-item__icon--danger { background: var(--danger-soft); color: var(--danger); }
+.alert-item__icon--warn { background: var(--warn-soft); color: var(--warn-text); }
+.alert-item__icon--good { background: var(--good-soft); color: var(--good-text); }
+.alert-item__main {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.alert-item__state { font-size: 11px; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; }
+.alert-item__state--danger { color: var(--danger); }
+.alert-item__state--warn { color: var(--warn-text); }
+.alert-item__state--good { color: var(--good-text); }
+.alert-item__title { color: var(--ink); font-size: 13.5px; font-weight: 600; line-height: 1.4; }
+.alert-item--unread .alert-item__title { font-weight: 700; }
+.alert-item__desc {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 12.5px;
+  line-height: 1.45;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.alert-item__meta { display: flex; align-items: center; gap: 8px; margin-top: 2px; color: var(--muted); font-size: 12px; }
+.alert-item__service {
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: var(--soft);
+  color: var(--blue-deep);
+  font-size: 11px;
+  font-weight: 600;
+}
+.alert-item__source {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 8px;
+  color: var(--muted);
+}
+.alert-item__source:hover { background: var(--soft); color: var(--blue-deep); }
+@media (max-width: 860px) {
+  .alert-panel { position: fixed; top: 64px; right: 8px; bottom: auto; left: 8px; z-index: 50; width: auto; }
+}
 
 .stage { padding: 32px 36px 72px; }
 .stage-head {
@@ -682,7 +837,10 @@ dialog::backdrop { background: rgba(15, 23, 42, 0.28); backdrop-filter: blur(3px
 .gate {
   min-height: 100vh;
   display: grid;
-  place-items: center;
+  /* minmax(0, ...) so the card can shrink below its content width on narrow screens. */
+  grid-template-columns: minmax(0, 420px);
+  justify-content: center;
+  align-content: center;
   padding: 32px 16px;
   background:
     radial-gradient(600px 400px at 15% 10%, var(--soft) 0%, transparent 60%),
@@ -690,19 +848,83 @@ dialog::backdrop { background: rgba(15, 23, 42, 0.28); backdrop-filter: blur(3px
     var(--bg);
 }
 .gate-card {
-  width: min(420px, 100%);
-  padding: 36px 36px 28px;
+  width: 100%;
+  padding: 36px;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 20px;
   box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
 }
-.gate-card img { height: 32px; width: auto; margin-bottom: 22px; }
-.gate-card .lead { margin: 6px 0 20px; }
-.gate-card .field + .field { margin-top: 12px; }
-.gate-card .btn { width: 100%; margin-top: 16px; }
-.form-error { min-height: 18px; margin: 10px 0 0; color: var(--danger); font-size: 13px; }
-.gate-card .fine { margin-top: 16px; }
+.gate-brand { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 28px; }
+.gate-logo { display: block; width: 140px; height: auto; }
+.gate-brand .brand-tag { margin-left: 0; }
+.gate-title { color: var(--ink); font-size: 22px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.3; }
+.gate-lead { margin-top: 6px; color: var(--muted); font-size: 14px; }
+.gate-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 20px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
+  border-radius: 10px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.gate-alert svg { flex: none; margin-top: 1px; }
+.gate-form { display: flex; flex-direction: column; gap: 14px; margin-top: 24px; }
+.input-wrap { position: relative; display: flex; align-items: center; }
+.input-icon { position: absolute; left: 12px; color: var(--muted); pointer-events: none; }
+.gate-card .field .input-wrap input { min-height: 44px; padding-left: 38px; }
+.gate-card .field .input-wrap input:disabled { opacity: 0.7; cursor: not-allowed; }
+.gate-card .field .input-wrap input:has(+ .input-action) { padding-right: 42px; }
+.input-action {
+  position: absolute;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+}
+.input-action:hover { background: var(--soft); color: var(--ink); }
+.gate-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 6px;
+}
+.gate-submit:disabled { opacity: 0.75; cursor: not-allowed; }
+.btn-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  border-top-color: #fff;
+  border-radius: 99px;
+  animation: adm-spin 0.8s linear infinite;
+}
+.gate-foot {
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+.gate-foot a { display: inline-flex; align-items: center; gap: 2px; color: var(--blue-deep); font-weight: 600; text-decoration: none; }
+.gate-foot a:hover { text-decoration: underline; }
+@media (max-width: 480px) {
+  .gate { align-content: start; padding-top: 48px; }
+  .gate-card { padding: 28px 22px; border-radius: 16px; }
+}
 
 .state { display: inline-flex; align-items: center; gap: 7px; color: var(--ink); font-weight: 600; }
 .state i { width: 7px; height: 7px; border-radius: 99px; background: var(--good); flex: none; }
@@ -1173,3 +1395,159 @@ td.num .sub { white-space: nowrap; }
 .content-preview a { color: var(--blue-deep); }
 .content-preview img { max-width: 100%; height: auto; }
 .content-preview table { width: 100%; border-collapse: collapse; }
+
+/* Chi tiết cảnh báo hệ thống (drawer mở từ chuông cảnh báo). */
+.alert-detail__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  padding: 3px 10px;
+  border-radius: 99px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.alert-detail__state--danger { background: var(--danger-soft); color: var(--danger); }
+.alert-detail__state--warn { background: var(--warn-soft); color: var(--warn-text); }
+.alert-detail__state--good { background: var(--good-soft); color: var(--good-text); }
+.alert-detail__desc { margin: 0; color: var(--text); font-size: 14px; line-height: 1.6; white-space: pre-line; }
+.alert-detail__facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px 16px;
+  margin: 0;
+  font-size: 13.5px;
+}
+.alert-detail__facts dt { color: var(--muted); }
+.alert-detail__facts dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
+.alert-detail__row { display: contents; }
+.alert-detail__facts--mono dd { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+.alert-detail__steps { display: grid; gap: 8px; margin: 8px 0 0; padding-left: 20px; color: var(--text); font-size: 13.5px; line-height: 1.55; }
+.alert-detail__links { display: flex; flex-wrap: wrap; gap: 8px; }
+.alert-detail__links .btn { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+.alert-detail__links .btn svg { width: 16px; height: 16px; }
+
+/* Trang Giám sát: nhiều tab (mỗi service một tab) thì xuống dòng thay vì tràn ngang. */
+.monitor-tabs { display: flex; flex-wrap: wrap; flex-basis: 100%; gap: 2px; }
+
+/* Log lưu kèm cảnh báo (drawer chi tiết cảnh báo). */
+.alert-logs__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.alert-logs__head .btn { display: inline-flex; align-items: center; gap: 4px; }
+.alert-logs {
+  display: grid;
+  gap: 2px;
+  max-height: 420px;
+  margin: 8px 0 0;
+  padding: 8px;
+  overflow: auto;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--field);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.alert-logs__line { padding: 2px 4px; border-radius: 4px; color: var(--text); }
+.alert-logs__line.is-error { color: var(--danger); }
+.alert-logs__line code, .alert-logs__line pre { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+.alert-logs__line pre { margin: 4px 0 4px 14px; color: var(--muted); }
+.alert-logs__line summary { cursor: pointer; }
+
+/* Link trình bày như nút (<a class="btn">): icon và chữ trên một hàng, không gạch chân, không bị co lại xuống dòng. */
+a.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  text-decoration: none;
+}
+a.btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+/* Thanh trên cùng (góc phải): cảnh báo hệ thống, đổi giao diện, tài khoản. Cao 64px như đầu sidebar để thẳng hàng. */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  height: 65px;
+  padding: 0 24px 0 36px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.topbar-sep { width: 1px; height: 24px; margin: 0 6px; background: var(--line); }
+.who-sub {
+  display: block;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Menu tài khoản (góc phải trên): bấm avatar/tên để mở, trong có "Đăng xuất". */
+.account-menu { position: relative; }
+.account-menu__trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 4px 8px 4px 4px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+}
+.account-menu__trigger:hover, .account-menu__trigger[aria-expanded="true"] { background: var(--field); }
+.account-menu__trigger .mono-mark { width: 32px; height: 32px; border-radius: 8px; }
+.account-menu__chevron { width: 16px; height: 16px; flex: none; color: var(--muted); transition: transform 0.15s; }
+.account-menu__trigger[aria-expanded="true"] .account-menu__chevron { transform: rotate(180deg); }
+.topbar-who { display: grid; min-width: 0; max-width: 220px; line-height: 1.3; }
+.account-menu__panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  display: grid;
+  width: 240px;
+  padding: 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.16);
+}
+.account-menu__head { display: grid; min-width: 0; padding: 8px 10px 10px; margin-bottom: 4px; border-bottom: 1px solid var(--line); line-height: 1.35; }
+.account-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: left;
+}
+.account-menu__item svg { width: 16px; height: 16px; }
+.account-menu__item--danger:hover { background: var(--danger-soft); color: var(--danger); }
+/* Panel cảnh báo mở xuống dưới chuông, căn mép phải (màn hẹp: xem .alert-panel ở @media 860px). */
+.topbar .alert-bell { position: relative; }
+@media (min-width: 861px) {
+  .topbar .alert-panel { top: calc(100% + 10px); right: 0; bottom: auto; left: auto; }
+}
+@media (max-width: 860px) {
+  .topbar { position: static; height: 56px; padding: 0 14px; }
+}
+@media (max-width: 560px) {
+  .topbar-who { display: none; }
+}
