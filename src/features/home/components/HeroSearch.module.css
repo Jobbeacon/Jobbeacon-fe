@@ -41,36 +41,9 @@
   box-shadow: 0 10px 30px rgba(24, 89, 154, 0.13);
 }
 
-.searchBox > label {
-  min-height: 58px;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 0 16px;
-  border-right: 1px solid #e7edf5;
-  border-radius: 8px 0 0 8px;
-}
-
-.searchBox > label svg,
 .searchBox > button svg {
   width: 18px;
   flex: none;
-}
-
-.searchBox > label svg {
-  color: #1889ee;
-}
-
-.searchBox > label input {
-  width: 100%;
-  border: 0;
-  outline: 0;
-  color: #263c58;
-  background: transparent;
-}
-
-.searchBox > label:focus-within {
-  box-shadow: inset 0 0 0 2px rgba(8, 124, 240, 0.25);
 }
 
 .searchBox > button {
@@ -124,13 +97,6 @@
 
   .searchBox {
     grid-template-columns: 1fr;
-  }
-
-  .searchBox > label {
-    min-height: 52px;
-    border-right: 0;
-    border-bottom: 1px solid #e7edf5;
-    border-radius: 8px 8px 0 0;
   }
 
   .searchBox > button {

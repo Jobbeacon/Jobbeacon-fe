@@ -15,6 +15,8 @@ import type {
   JobSourceApiDto,
   JobSummary,
   JobSummaryApiDto,
+  JobSuggestions,
+  JobSuggestionsApiDto,
 } from '../types/job.types'
 import { getCategoryPaths } from '../utils/category'
 
@@ -22,10 +24,18 @@ const JOBS_ENDPOINT = '/jobs'
 const LOCATIONS_ENDPOINT = '/locations'
 const CATEGORIES_ENDPOINT = '/categories'
 const SIMILAR_JOBS_LIMIT = 4
+/** BE cắt từ khoá gợi ý còn 50 ký tự; cắt trước cho URL gọn. */
+const SUGGEST_MAX_QUERY_LENGTH = 50
 
 type PageApiDto<T> = {
   content: T[]
   amount: number
+}
+
+/** GET /jobs: trang kết quả kèm cờ tìm gần đúng. */
+type JobSearchPageApiDto = PageApiDto<JobSummaryApiDto> & {
+  fuzzy?: boolean | null
+  did_you_mean?: string | null
 }
 
 function toSource(source: JobSourceApiDto): JobSource {
@@ -164,12 +174,19 @@ export async function searchJobs(query: JobSearchParams, signal?: AbortSignal): 
   appendList(params, 'posted_within', query.postedWithin)
   appendList(params, 'sources', query.sources)
   if (query.sortBy && query.sortBy !== 'posted_date') params.set('sort_by', query.sortBy)
+  if (query.exact) params.set('exact', 'true')
 
-  const response = await backendService.get<ApiResponse<PageApiDto<JobSummaryApiDto>>>(
-    `${JOBS_ENDPOINT}?${params}`,
-    { signal, authenticated: false },
-  )
-  return { jobs: response.data.content.map(toJobSummary), total: response.data.amount }
+  const response = await backendService.get<ApiResponse<JobSearchPageApiDto>>(`${JOBS_ENDPOINT}?${params}`, {
+    signal,
+    authenticated: false,
+  })
+  const data = response.data
+  return {
+    jobs: data.content.map(toJobSummary),
+    total: data.amount,
+    fuzzy: data.fuzzy === true,
+    didYouMean: data.did_you_mean?.trim() || null,
+  }
 }
 
 const emptySearch: Omit<JobSearchParams, 'page' | 'size'> = {
@@ -221,4 +238,24 @@ export async function getSimilarJobs(job: JobDetail, signal?: AbortSignal) {
     if (similar.size >= SIMILAR_JOBS_LIMIT) break
   }
   return [...similar.values()]
+}
+
+/** Gợi ý khi gõ, chia nhóm vị trí / kỹ năng / công ty. Nhóm lỗi phía BE trả về rỗng. */
+export async function getJobSuggestions(q: string, size = 5, signal?: AbortSignal): Promise<JobSuggestions> {
+  const params = new URLSearchParams({ q: q.trim().slice(0, SUGGEST_MAX_QUERY_LENGTH), size: String(size) })
+  const response = await backendService.get<ApiResponse<JobSuggestionsApiDto | null>>(
+    `${JOBS_ENDPOINT}/suggest?${params}`,
+    { signal, authenticated: false },
+  )
+  const data = response.data
+  return {
+    titles: (data?.titles ?? []).map((title) => ({ text: title.text, count: title.count })),
+    skills: (data?.skills ?? []).map((skill) => ({ id: skill.id, name: skill.name, count: skill.count })),
+    companies: (data?.companies ?? []).map((company) => ({
+      id: company.id,
+      name: company.name,
+      logoUrl: company.logo_url ?? null,
+      count: company.count,
+    })),
+  }
 }
