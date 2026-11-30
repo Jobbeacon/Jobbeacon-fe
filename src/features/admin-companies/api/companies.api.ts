@@ -10,7 +10,7 @@ import type {
   CompanyUpdate,
 } from '../types/company.types'
 
-const BASE = '/api/v1/admin/companies'
+const BASE = '/jobbeacon-be/api/v1/admin/companies'
 
 // BE có thể trả null cho mảng/số → chuẩn hóa để UI khỏi kiểm tra.
 function toRow(raw: Partial<CompanyRow>): CompanyRow {

@@ -12,6 +12,8 @@ export type ChatMessage = {
   // Mô tả tool đang chạy, vd. "Đang tìm việc: Java · Hồ Chí Minh"
   activity?: string
   toolCalls?: AgentToolCall[]
+  // Việc làm tool tìm được, hiện thành thẻ dưới câu trả lời (lần tìm cuối có kết quả)
+  jobs?: AgentJobCard[]
   // Nội dung tin user để gửi lại khi lỗi
   retryOf?: string
   // Thông báo lỗi, tách khỏi phần text đã nhận được trước khi lỗi
@@ -24,6 +26,17 @@ export type AgentToolCall = {
   success: boolean
 }
 
+export type AgentJobCard = {
+  id: string
+  title: string
+  company: string | null
+  minSalary: number | null
+  maxSalary: number | null
+  currency: string | null
+  location: string[]
+  postedDate: string | null
+}
+
 export type AgentToolCallEvent = {
   name: string
   args: Record<string, unknown>
@@ -32,4 +45,5 @@ export type AgentToolCallEvent = {
 export type AgentReply = {
   reply: string
   toolCalls: AgentToolCall[]
+  jobs: AgentJobCard[]
 }
