@@ -1,5 +1,6 @@
 import type { FormEvent } from 'react'
 import logo from '../../../assets/logo/jobbeacon-logo.svg'
+import { ROUTE_PATHS } from '../../../app/router/route-paths'
 import { useAuth } from '../hooks/useAuth'
 import { AuthFeedback } from './AuthFeedback'
 import { PasswordField } from './PasswordField'
@@ -73,6 +74,18 @@ export function LoginForm() {
         <GoogleIcon />
         <span>{pendingAction === 'login-google' ? 'Đang đăng nhập...' : 'Đăng nhập bằng Google'}</span>
       </button>
+      {/* Lần đầu đăng nhập bằng Google là tạo tài khoản luôn, không qua form đăng ký. */}
+      <p className="auth-legal-note">
+        Tiếp tục với Google nghĩa là bạn đồng ý với{' '}
+        <a href={ROUTE_PATHS.TERMS} target="_blank" rel="noreferrer">
+          Điều khoản sử dụng
+        </a>{' '}
+        và{' '}
+        <a href={ROUTE_PATHS.PRIVACY} target="_blank" rel="noreferrer">
+          Chính sách bảo mật
+        </a>
+        .
+      </p>
 
       <div className="auth-divider">
         <span>Hoặc đăng nhập bằng email</span>

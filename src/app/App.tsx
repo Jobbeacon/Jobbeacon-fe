@@ -13,6 +13,8 @@ import { SavedJobsPage } from '../features/saved-jobs/pages/SavedJobsPage'
 import { NotificationsPage } from '../features/notifications/pages/NotificationsPage'
 import { RecommendationsPage } from '../features/recommendations/pages/RecommendationsPage'
 import { MarketPage } from '../features/market-insights/pages/MarketPage'
+import { PrivacyPolicyPage } from '../features/legal/pages/PrivacyPolicyPage'
+import { TermsPage } from '../features/legal/pages/TermsPage'
 import { NotFoundPage } from '../shared/components/common/NotFoundPage'
 import { AuthGuard } from './router/guards/AuthGuard'
 import { MainLayout } from './layouts/MainLayout'
@@ -29,6 +31,8 @@ const router = createBrowserRouter(
         <Route path="/companies" element={<CompaniesPage />} />
         <Route path="/companies/:companyId" element={<CompanyDetailPage />} />
         <Route path="/market" element={<MarketPage />} />
+        <Route path={ROUTE_PATHS.PRIVACY} element={<PrivacyPolicyPage />} />
+        <Route path={ROUTE_PATHS.TERMS} element={<TermsPage />} />
         <Route
           path="/profile"
           element={

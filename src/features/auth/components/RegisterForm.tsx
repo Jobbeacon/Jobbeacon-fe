@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import logo from '../../../assets/logo/jobbeacon-logo.svg'
+import { ROUTE_PATHS } from '../../../app/router/route-paths'
 import { useAuth } from '../hooks/useAuth'
 import { validateRegisterForm } from '../schemas/auth.schema'
 import { AuthFeedback } from './AuthFeedback'
@@ -21,7 +22,9 @@ export function RegisterForm() {
       password: String(data.get('password') ?? ''),
       confirmPassword: String(data.get('confirmPassword') ?? ''),
     }
-    const nextValidationError = validateRegisterForm(values)
+    const nextValidationError =
+      validateRegisterForm(values) ??
+      (data.get('acceptTerms') ? null : 'Vui lòng đồng ý với Điều khoản sử dụng và Chính sách bảo mật.')
 
     setValidationError(nextValidationError)
     clearFeedback()
@@ -89,6 +92,21 @@ export function RegisterForm() {
           placeholder="Nhập lại mật khẩu"
           autoComplete="new-password"
         />
+
+        <label className="auth-consent">
+          <input type="checkbox" name="acceptTerms" disabled={isPending} />
+          <span>
+            Tôi đã đọc và đồng ý với{' '}
+            <a href={ROUTE_PATHS.TERMS} target="_blank" rel="noreferrer">
+              Điều khoản sử dụng
+            </a>{' '}
+            và{' '}
+            <a href={ROUTE_PATHS.PRIVACY} target="_blank" rel="noreferrer">
+              Chính sách bảo mật
+            </a>
+            , bao gồm việc hồ sơ và CV được AI phân tích.
+          </span>
+        </label>
 
         <button
           className="primary-button"

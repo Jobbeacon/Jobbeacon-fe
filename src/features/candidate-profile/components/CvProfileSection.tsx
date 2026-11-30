@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
-import { FileText, PencilLine, Trash2, TriangleAlert, Upload, X } from 'lucide-react'
+import { FileText, PencilLine, ShieldCheck, Trash2, TriangleAlert, Upload, X } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { ROUTE_PATHS } from '../../../app/router/route-paths'
 import { ErrorState } from '../../../shared/components/common/ErrorState'
 import { LoadingState } from '../../../shared/components/common/LoadingState'
 import { ConfirmModal } from '../../../shared/components/ui/Modal'
@@ -8,6 +10,7 @@ import type { CvActionError } from '../hooks/useCvProfile'
 import type { CvProfile, CvProfileUpdate, SkillSearchItem } from '../types/candidate-profile.types'
 import { CvProfileForm } from './CvProfileForm'
 import { SkillSearch } from './SkillSearch'
+import { hasCvConsent, saveCvConsent } from '../utils/cv-consent'
 import styles from './CvProfileSection.module.css'
 
 const MAX_CV_SIZE = 10 * 1024 * 1024
@@ -79,7 +82,7 @@ export function CvProfileSection({
   const inputRef = useRef<HTMLInputElement>(null)
   const [actionError, setActionError] = useState<CvActionError | null>(null)
   const [lastFile, setLastFile] = useState<File | null>(null)
-  const [confirming, setConfirming] = useState<'upload' | 'delete' | null>(null)
+  const [confirming, setConfirming] = useState<'consent' | 'upload' | 'delete' | null>(null)
   const [editing, setEditing] = useState(false)
 
   const upload = async (file: File) => {
@@ -107,12 +110,16 @@ export function CvProfileSection({
 
   const openFilePicker = () => inputRef.current?.click()
 
+  // Lần đầu tải CV trên trình duyệt này: hỏi đồng ý cho AI phân tích CV. Thay CV cũ thì hộp thoại thay thế
+  // nhắc lại điều này nên không hỏi riêng.
   const pickFile = () => {
     if (needsUploadWarning) setConfirming('upload')
+    else if (!hasCvConsent()) setConfirming('consent')
     else openFilePicker()
   }
 
   const confirmUpload = () => {
+    saveCvConsent()
     setConfirming(null)
     // Vẫn trong sự kiện click của user nên trình duyệt cho mở hộp chọn file.
     openFilePicker()
@@ -174,6 +181,29 @@ export function CvProfileSection({
       </div>
 
       <ConfirmModal
+        open={confirming === 'consent'}
+        title="Cho phép AI đọc CV?"
+        description={
+          <>
+            <p>
+              CV sẽ được AI phân tích để trích xuất vị trí, kinh nghiệm, học vấn và kỹ năng.
+            </p>
+            <p>
+              JobBeacon không lưu file PDF và không lưu số điện thoại, email, địa chỉ trong CV. Xem{' '}
+              <Link to={ROUTE_PATHS.PRIVACY} target="_blank" rel="noreferrer">
+                Chính sách bảo mật
+              </Link>
+              .
+            </p>
+          </>
+        }
+        confirmLabel="Đồng ý và chọn file"
+        icon={<ShieldCheck />}
+        onConfirm={confirmUpload}
+        onCancel={() => setConfirming(null)}
+      />
+
+      <ConfirmModal
         open={confirming === 'upload'}
         title="Thay hồ sơ hiện tại?"
         description={
@@ -183,6 +213,7 @@ export function CvProfileSection({
               thông tin trích từ CV mới.
             </p>
             <p>Các kỹ năng bạn tự thêm vẫn được giữ.</p>
+            <p>CV mới cũng được AI phân tích; file PDF không được lưu.</p>
           </>
         }
         confirmLabel="Chọn file CV"
@@ -253,6 +284,10 @@ export function CvProfileSection({
                 <strong>{profile ? 'Chưa có CV · Chọn file CV' : 'Chọn file CV'}</strong>
                 <span>PDF, tối đa 10MB, không đặt mật khẩu</span>
               </button>
+              <p className={styles.aiNote}>
+                CV sẽ được AI phân tích để trích xuất thông tin; JobBeacon không lưu file PDF.{' '}
+                <Link to={ROUTE_PATHS.PRIVACY}>Chính sách bảo mật</Link>
+              </p>
               <button type="button" className={styles.manualEntry} onClick={() => setEditing(true)} disabled={busy}>
                 <PencilLine aria-hidden="true" /> Không có file CV? Tự nhập hồ sơ
               </button>
