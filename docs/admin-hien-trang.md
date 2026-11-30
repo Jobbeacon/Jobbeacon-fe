@@ -9,7 +9,7 @@
 - Giao diện bám mockup `ui-mockups/admin/` (stylesheet `src/app-admin/styles/admin.css`).
 
 ## Đăng nhập & phân quyền
-- Đăng nhập Firebase (email/mật khẩu hoặc Google) ở `/login`. Sau đó FE gọi `GET /api/v1/users/me`; chỉ `role = ADMIN` và `status = ACTIVE` mới vào được, còn lại bị đăng xuất.
+- Đăng nhập Firebase bằng email/mật khẩu ở `/login` (admin không đăng nhập Google). Sau đó FE gọi `GET /api/v1/users/me`; chỉ `role = ADMIN` và `status = ACTIVE` mới vào được, còn lại bị đăng xuất.
 - Backend chặn `/api/v1/admin/**` theo role trong DB (403). Admin đầu tiên: đặt env `APP_ADMIN_EMAILS=email@...` cho backend; tài khoản đó thành ADMIN ở lần gọi API kế tiếp. Sau đó có thể cấp quyền cho người khác ở trang Người dùng.
 - Phiên đăng nhập của site admin và site người dùng là riêng (khác origin).
 
@@ -24,6 +24,11 @@
 | `/skills` | Kỹ năng + tên gọi khác: thêm/sửa/gộp/xóa, lọc mới/chưa alias/chưa dùng | `/admin/skills*` |
 
 Hợp đồng API đầy đủ: `../Jobbeacon-be/docs/admin-api.md`.
+
+## Cảnh báo hệ thống
+- Grafana (quy tắc trong `../infras-deployment/grafana/provisioning/alerting/`) gửi webhook tới notification-service → mỗi admin nhận thông báo `ADMIN_ALERT` qua email và trên web.
+- Web: chuông ở chân sidebar (`src/app-admin/components/AlertBell.tsx`): số chưa đọc, danh sách mới nhất (Nghiêm trọng / Cảnh báo / Đã khôi phục, service, thời gian, link Grafana), đánh dấu đã đọc; cảnh báo mới đến qua SSE hiện thêm toast. Bấm một cảnh báo → trang Giám sát.
+- Dùng lại `features/notifications` (API, SSE, `NotificationsProvider`) của site người dùng, qua gateway `/jobbeacon-notification/...`.
 
 ## Env
 - `VITE_USER_SITE_URL`: URL site người dùng cho link "Xem trên trang tìm việc" trong form sửa tin (rỗng → ẩn link).

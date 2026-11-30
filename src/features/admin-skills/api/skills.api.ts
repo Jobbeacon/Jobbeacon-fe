@@ -1,9 +1,9 @@
-import { apiClient } from '../../../shared/api/api-client'
+import { backendService } from '../../../shared/api/backend.service'
 import { camelizeKeys, toQuery, unwrap } from '../../../shared/api/case'
 import type { ApiEnvelope, Page } from '../../../shared/api/case'
 import type { Skill, SkillInput, SkillQuery, SkillStats } from '../types/skill.types'
 
-const BASE = '/api/v1/admin/skills'
+const BASE = '/admin/skills'
 
 function toSkill(raw: Partial<Skill> | null | undefined): Skill {
   return {
@@ -19,7 +19,7 @@ function toSkill(raw: Partial<Skill> | null | undefined): Skill {
 const readSkill = (res: ApiEnvelope<unknown>) => toSkill(camelizeKeys<Partial<Skill>>(unwrap(res)))
 
 export async function getSkillStats(signal?: AbortSignal): Promise<SkillStats> {
-  const res = await apiClient.get<ApiEnvelope<unknown>>(`${BASE}/stats`, { signal })
+  const res = await backendService.get<ApiEnvelope<unknown>>(`${BASE}/stats`, { signal })
   const stats = camelizeKeys<Partial<SkillStats>>(unwrap(res)) ?? {}
   return {
     total: stats.total ?? 0,
@@ -30,7 +30,7 @@ export async function getSkillStats(signal?: AbortSignal): Promise<SkillStats> {
 }
 
 export async function listSkills(query: SkillQuery, signal?: AbortSignal): Promise<Page<Skill>> {
-  const res = await apiClient.get<ApiEnvelope<unknown>>(`${BASE}${toQuery(query)}`, { signal })
+  const res = await backendService.get<ApiEnvelope<unknown>>(`${BASE}${toQuery(query)}`, { signal })
   const page = camelizeKeys<Page<Partial<Skill>>>(unwrap(res))
   return { content: (page?.content ?? []).map(toSkill), amount: page?.amount ?? 0 }
 }
@@ -42,19 +42,19 @@ export async function searchSkills(q: string, signal?: AbortSignal) {
 }
 
 export async function createSkill(body: SkillInput) {
-  return readSkill(await apiClient.post<ApiEnvelope<unknown>>(BASE, body))
+  return readSkill(await backendService.post<ApiEnvelope<unknown>>(BASE, body))
 }
 
 // aliases thay toàn bộ danh sách cũ.
 export async function updateSkill(id: string, body: SkillInput) {
-  return readSkill(await apiClient.put<ApiEnvelope<unknown>>(`${BASE}/${id}`, body))
+  return readSkill(await backendService.put<ApiEnvelope<unknown>>(`${BASE}/${id}`, body))
 }
 
 // Tên + alias nguồn thành alias của đích; trả kỹ năng đích.
 export async function mergeSkill(id: string, targetId: string) {
-  return readSkill(await apiClient.post<ApiEnvelope<unknown>>(`${BASE}/${id}/merge`, { target_id: targetId }))
+  return readSkill(await backendService.post<ApiEnvelope<unknown>>(`${BASE}/${id}/merge`, { target_id: targetId }))
 }
 
 export async function deleteSkill(id: string) {
-  await apiClient.delete<unknown>(`${BASE}/${id}`)
+  await backendService.delete<unknown>(`${BASE}/${id}`)
 }

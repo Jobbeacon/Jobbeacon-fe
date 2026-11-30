@@ -1,9 +1,12 @@
-import { Activity, BriefcaseBusiness, Building2, Layers, LayoutGrid, LogOut, Moon, Sun, Tag, Users } from 'lucide-react'
+import { Activity, BriefcaseBusiness, Building2, Layers, LayoutGrid, Moon, Sun, Tag, Users } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
-import { MonoMark, useTheme, useToast } from '../../shared/components/admin'
-import logoUrl from '../assets/logo.svg'
+import { NotificationsProvider } from '../../features/notifications/store/NotificationsProvider'
+import { useTheme } from '../../shared/components/admin'
+import { AccountMenu } from '../components/AccountMenu'
+import { AlertBell } from '../components/AlertBell'
 import { useAdminSession } from '../session/admin-session'
+import { brandLogo } from '../utils/brand-logo'
 
 const NAV_ITEMS: { to: string; label: string; icon: LucideIcon }[] = [
   { to: '/', label: 'Tổng quan', icon: LayoutGrid },
@@ -17,58 +20,47 @@ const NAV_ITEMS: { to: string; label: string; icon: LucideIcon }[] = [
 
 export function AdminLayout() {
   const { me, signOut } = useAdminSession()
-  const toast = useToast()
   const name = me.displayName?.trim() || me.email
   const { theme, setTheme } = useTheme()
 
   return (
-    <div className="shell">
-      <aside className="sidebar">
-        <Link className="sidebar-brand" to="/" aria-label="JobBeacon">
-          <img className="brand-logo" src={logoUrl} alt="JobBeacon" />
-          <span className="brand-tag">Admin</span>
-        </Link>
-        <nav className="sidebar-nav">
-          {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
-            // NavLink tự gắn aria-current="page" khi đang ở trang đó.
-            <NavLink key={to} to={to} end={to === '/'}>
-              <Icon aria-hidden="true" strokeWidth={1.8} />
-              {label}
-            </NavLink>
-          ))}
-        </nav>
-        <div className="sidebar-foot">
-          <MonoMark name={name} avatarUrl={me.avatarUrl} />
-          <div className="who">
-            <span className="who-name" title={me.email}>
-              {name}
-            </span>
-            <a
-              className="signout"
-              href="/login"
-              onClick={(event) => {
-                event.preventDefault()
-                signOut().catch(() => toast('Không thể đăng xuất. Vui lòng thử lại.'))
-              }}
+    // Cảnh báo hệ thống (ADMIN_ALERT) đến qua notification-service, realtime bằng SSE.
+    <NotificationsProvider>
+      <div className="shell">
+        <aside className="sidebar">
+          <Link className="sidebar-brand" to="/" aria-label="JobBeacon">
+            <img className="brand-logo" src={brandLogo(theme)} alt="JobBeacon" />
+            <span className="brand-tag">Admin</span>
+          </Link>
+          <nav className="sidebar-nav">
+            {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+              // NavLink tự gắn aria-current="page" khi đang ở trang đó.
+              <NavLink key={to} to={to} end={to === '/'}>
+                <Icon aria-hidden="true" strokeWidth={1.8} />
+                {label}
+              </NavLink>
+            ))}
+          </nav>
+        </aside>
+        <div className="main">
+          {/* Góc phải trên: cảnh báo hệ thống, đổi giao diện, tài khoản. */}
+          <header className="topbar">
+            <AlertBell />
+            <button
+              type="button"
+              className="theme-toggle"
+              title={theme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
+              aria-label={theme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
+              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
             >
-              <LogOut aria-hidden="true" strokeWidth={1.8} />
-              Thoát
-            </a>
-          </div>
-          <button
-            type="button"
-            className="theme-toggle"
-            title={theme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
-            aria-label={theme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
-            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-          >
-            {theme === 'dark' ? <Sun aria-hidden="true" strokeWidth={1.8} /> : <Moon aria-hidden="true" strokeWidth={1.8} />}
-          </button>
+              {theme === 'dark' ? <Sun aria-hidden="true" strokeWidth={1.8} /> : <Moon aria-hidden="true" strokeWidth={1.8} />}
+            </button>
+            <span className="topbar-sep" aria-hidden="true" />
+            <AccountMenu name={name} email={me.email} avatarUrl={me.avatarUrl} onSignOut={signOut} />
+          </header>
+          <Outlet />
         </div>
-      </aside>
-      <div className="main">
-        <Outlet />
       </div>
-    </div>
+    </NotificationsProvider>
   )
 }

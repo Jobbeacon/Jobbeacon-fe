@@ -1,4 +1,4 @@
-import { apiClient } from '../../../shared/api/api-client'
+import { backendService } from '../../../shared/api/backend.service'
 import { camelizeKeys, snakeizeKeys, toQuery, unwrap } from '../../../shared/api/case'
 import type { ApiEnvelope, Page } from '../../../shared/api/case'
 import type {
@@ -10,7 +10,7 @@ import type {
   CompanyUpdate,
 } from '../types/company.types'
 
-const BASE = '/api/v1/admin/companies'
+const BASE = '/admin/companies'
 
 // BE có thể trả null cho mảng/số → chuẩn hóa để UI khỏi kiểm tra.
 function toRow(raw: Partial<CompanyRow>): CompanyRow {
@@ -39,7 +39,7 @@ function toDetail(raw: Partial<CompanyDetail>): CompanyDetail {
 }
 
 export async function getCompanyStats(signal?: AbortSignal) {
-  const res = await apiClient.get<ApiEnvelope<unknown>>(`${BASE}/stats`, { signal })
+  const res = await backendService.get<ApiEnvelope<unknown>>(`${BASE}/stats`, { signal })
   const stats = camelizeKeys<Partial<CompanyStats>>(unwrap(res)) ?? {}
   return {
     total: stats.total ?? 0,
@@ -49,7 +49,7 @@ export async function getCompanyStats(signal?: AbortSignal) {
 }
 
 export async function listCompanies(query: CompanyQuery, signal?: AbortSignal): Promise<Page<CompanyRow>> {
-  const res = await apiClient.get<ApiEnvelope<unknown>>(`${BASE}${toQuery(query)}`, { signal })
+  const res = await backendService.get<ApiEnvelope<unknown>>(`${BASE}${toQuery(query)}`, { signal })
   const page = camelizeKeys<Page<Partial<CompanyRow>>>(unwrap(res))
   return { content: (page?.content ?? []).map(toRow), amount: page?.amount ?? 0 }
 }
@@ -61,21 +61,21 @@ export async function searchCompanies(q: string, signal?: AbortSignal): Promise<
 }
 
 export async function getCompany(id: string, signal?: AbortSignal) {
-  const res = await apiClient.get<ApiEnvelope<unknown>>(`${BASE}/${id}`, { signal })
+  const res = await backendService.get<ApiEnvelope<unknown>>(`${BASE}/${id}`, { signal })
   return toDetail(camelizeKeys<Partial<CompanyDetail>>(unwrap(res)) ?? {})
 }
 
 export async function updateCompany(id: string, body: CompanyUpdate) {
-  const res = await apiClient.put<ApiEnvelope<unknown>>(`${BASE}/${id}`, snakeizeKeys(body))
+  const res = await backendService.put<ApiEnvelope<unknown>>(`${BASE}/${id}`, snakeizeKeys(body))
   return toDetail(camelizeKeys<Partial<CompanyDetail>>(unwrap(res)) ?? {})
 }
 
 // Chuyển toàn bộ tin sang công ty đích rồi xóa công ty nguồn; trả chi tiết công ty đích.
 export async function mergeCompany(id: string, targetId: string) {
-  const res = await apiClient.post<ApiEnvelope<unknown>>(`${BASE}/${id}/merge`, { target_id: targetId })
+  const res = await backendService.post<ApiEnvelope<unknown>>(`${BASE}/${id}/merge`, { target_id: targetId })
   return toDetail(camelizeKeys<Partial<CompanyDetail>>(unwrap(res)) ?? {})
 }
 
 export async function deleteCompany(id: string) {
-  await apiClient.delete<unknown>(`${BASE}/${id}`)
+  await backendService.delete<unknown>(`${BASE}/${id}`)
 }

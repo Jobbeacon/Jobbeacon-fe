@@ -30,6 +30,12 @@ export function getApiBaseUrl() {
   return (runtimeEnv.VITE_API_BASE_URL ?? import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
 }
 
+// URL site người dùng (chỉ trang admin dùng); rỗng hoặc env.js chưa render ("$VITE_...") → ''.
+export function getUserSiteUrl() {
+  const raw = runtimeEnv.VITE_USER_SITE_URL || import.meta.env.VITE_USER_SITE_URL || ''
+  return raw.startsWith('$') ? '' : raw.replace(/\/$/, '')
+}
+
 export function getFirebaseConfig() {
   return {
     apiKey: readFirebaseEnv(
