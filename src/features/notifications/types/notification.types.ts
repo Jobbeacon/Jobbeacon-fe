@@ -1,4 +1,5 @@
-export type NotificationType = 'JOB_MATCH_DIGEST' | 'WELCOME'
+// ADMIN_ALERT: cảnh báo hệ thống từ Grafana, chỉ admin nhận (hiện trên trang admin).
+export type NotificationType = 'JOB_MATCH_DIGEST' | 'WELCOME' | 'ADMIN_ALERT'
 
 export type NotificationJobItem = {
   jobId: string

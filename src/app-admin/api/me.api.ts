@@ -1,4 +1,4 @@
-import { apiClient } from '../../shared/api/api-client'
+import { backendService } from '../../shared/api/backend.service'
 import { camelizeKeys, unwrap } from '../../shared/api/case'
 import type { ApiEnvelope } from '../../shared/api/case'
 
@@ -16,7 +16,7 @@ export type CurrentUser = {
 }
 
 export async function getMe(signal?: AbortSignal) {
-  const response = await apiClient.get<ApiEnvelope<unknown>>('/jobbeacon-be/api/v1/users/me', { signal })
+  const response = await backendService.get<ApiEnvelope<unknown>>('/users/me', { signal })
   return camelizeKeys<CurrentUser>(unwrap(response))
 }
 
