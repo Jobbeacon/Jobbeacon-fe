@@ -100,6 +100,18 @@
   transition: border-color 0.16s ease, background 0.16s ease;
 }
 
+.aiNote {
+  margin: 8px 0 0;
+  color: #687d98;
+  font-size: var(--text-xs);
+  text-align: center;
+}
+
+.aiNote a {
+  color: #087cf0;
+  font-weight: var(--font-weight-semibold);
+}
+
 .dropzone:hover {
   border-color: #087cf0;
   background: #edf7ff;

@@ -632,3 +632,93 @@
 @keyframes dialogPop {
   from { opacity: 0; transform: translateY(8px) scale(.97); }
 }
+
+/* Thẻ việc làm agent tìm được (event SSE `jobs`). */
+.jobCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.markdown + .jobCards {
+  margin-top: 14px;
+}
+
+.jobCard {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  height: 100%;
+  padding: 12px 14px;
+  border: 1px solid #dbe6f3;
+  border-radius: 14px;
+  background: #fff;
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.jobCard:hover,
+.jobCard:focus-visible {
+  border-color: #1688ff;
+  box-shadow: 0 4px 14px rgba(22, 136, 255, 0.12);
+}
+
+.jobCardIndex {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #eef3f9;
+  color: #1688ff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.jobCardBody {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.jobCardTitle {
+  color: #13233a;
+  font-size: var(--text-sm);
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.jobCardFacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.jobCardMeta,
+.jobCardSalary {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #5b6f89;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.jobCardSalary {
+  color: #0f7a4a;
+  font-weight: 600;
+}
+
+.jobCardMeta svg,
+.jobCardSalary svg {
+  width: 13px;
+  height: 13px;
+  flex: 0 0 auto;
+}

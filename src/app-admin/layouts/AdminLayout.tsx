@@ -1,4 +1,4 @@
-import { Activity, BriefcaseBusiness, Building2, Layers, LayoutGrid, Moon, Sun, Tag, Users } from 'lucide-react'
+import { Activity, Bot, BriefcaseBusiness, Building2, Layers, LayoutGrid, Moon, Sun, Tag, Users } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { NotificationsProvider } from '../../features/notifications/store/NotificationsProvider'
@@ -15,6 +15,7 @@ const NAV_ITEMS: { to: string; label: string; icon: LucideIcon }[] = [
   { to: '/users', label: 'Người dùng', icon: Users },
   { to: '/categories', label: 'Danh mục ngành', icon: Layers },
   { to: '/skills', label: 'Kỹ năng', icon: Tag },
+  { to: '/agent-stats', label: 'Thống kê Agent', icon: Bot },
   { to: '/monitoring', label: 'Giám sát hệ thống', icon: Activity },
 ]
 

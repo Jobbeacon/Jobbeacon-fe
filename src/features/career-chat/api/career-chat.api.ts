@@ -1,7 +1,7 @@
 import { ApiError, createApiErrorFromResponse } from '../../../shared/api/api-client'
 import { backendService } from '../../../shared/api/backend.service'
 import type { ApiResponse } from '../../../shared/types/api.types'
-import type { AgentReply, AgentToolCall, AgentToolCallEvent } from '../types/career-chat.types'
+import type { AgentJobCard, AgentReply, AgentToolCall, AgentToolCallEvent } from '../types/career-chat.types'
 import { readSseEvents } from '../../../shared/api/sse'
 
 const CHAT_ENDPOINT = '/chat'
@@ -15,9 +15,37 @@ type AgentToolCallApiDto = {
   success: boolean
 }
 
+// Một tin trong kết quả search_jobs (key do tool backend đặt, snake_case).
+type AgentJobCardApiDto = {
+  id?: string
+  title?: string
+  company?: string | null
+  min_salary?: number | null
+  max_salary?: number | null
+  currency?: string | null
+  location?: string[] | string | null
+  posted_date?: string | null
+}
+
 type ChatResponseApiDto = {
   reply: string
   tool_calls: AgentToolCallApiDto[] | null
+  jobs?: AgentJobCardApiDto[] | null
+}
+
+function toJobCards(jobs: AgentJobCardApiDto[] | null | undefined): AgentJobCard[] {
+  return (jobs ?? [])
+    .filter((job): job is AgentJobCardApiDto & { id: string } => typeof job.id === 'string' && job.id !== '')
+    .map((job) => ({
+      id: job.id,
+      title: job.title || 'Không có tiêu đề',
+      company: job.company ?? null,
+      minSalary: job.min_salary ?? null,
+      maxSalary: job.max_salary ?? null,
+      currency: job.currency ?? null,
+      location: Array.isArray(job.location) ? job.location : job.location ? [job.location] : [],
+      postedDate: job.posted_date ?? null,
+    }))
 }
 
 function toToolCall(toolCall: AgentToolCallApiDto): AgentToolCall {
@@ -32,6 +60,7 @@ function toAgentReply(response: ChatResponseApiDto): AgentReply {
   return {
     reply: response.reply,
     toolCalls: (response.tool_calls ?? []).map(toToolCall),
+    jobs: toJobCards(response.jobs),
   }
 }
 
@@ -50,7 +79,13 @@ type StreamDeltaDto = {
   text?: string
 }
 
+type StreamJobsDto = {
+  jobs?: AgentJobCardApiDto[] | null
+}
+
 type StreamDoneDto = {
+  // Câu trả lời cuối, đã bỏ link không có trong kết quả tool: thay cho phần text đã stream.
+  reply?: string | null
   tool_calls?: { name: string; success: boolean }[] | null
 }
 
@@ -62,6 +97,7 @@ type StreamAgentMessageOptions = {
   signal?: AbortSignal
   onToolCall?: (toolCall: AgentToolCallEvent) => void
   onDelta?: (text: string) => void
+  onJobs?: (jobs: AgentJobCard[]) => void
 }
 
 function parseEventData<T>(data: string): T {
@@ -80,8 +116,8 @@ function createAbortError() {
 // Bị huỷ qua signal thì ném DOMException 'AbortError'.
 export async function streamAgentMessage(
   message: string,
-  { signal, onToolCall, onDelta }: StreamAgentMessageOptions = {},
-): Promise<{ toolCalls: AgentToolCall[] }> {
+  { signal, onToolCall, onDelta, onJobs }: StreamAgentMessageOptions = {},
+): Promise<{ reply?: string; toolCalls: AgentToolCall[] }> {
   let response: Response
   try {
     response = await backendService.fetch(CHAT_STREAM_ENDPOINT, {
@@ -116,9 +152,15 @@ export async function streamAgentMessage(
           if (text) onDelta?.(text)
           break
         }
+        case 'jobs': {
+          const jobs = toJobCards(parseEventData<StreamJobsDto>(data).jobs)
+          if (jobs.length) onJobs?.(jobs)
+          break
+        }
         case 'done': {
-          const { tool_calls } = parseEventData<StreamDoneDto>(data)
+          const { reply, tool_calls } = parseEventData<StreamDoneDto>(data)
           return {
+            reply: reply ?? undefined,
             toolCalls: (tool_calls ?? []).map(({ name, success }) => ({ name, success, args: {} })),
           }
         }

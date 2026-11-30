@@ -22,6 +22,7 @@
 | `/users` | Danh sách tài khoản, đổi vai trò/trạng thái, khóa/mở khóa, xem CV & nguyện vọng | `/admin/users*` |
 | `/categories` | Cây danh mục 3 cấp: thêm/sửa/xóa, tìm kiếm | `/admin/categories*` |
 | `/skills` | Kỹ năng + tên gọi khác: thêm/sửa/gộp/xóa, lọc mới/chưa alias/chưa dùng | `/admin/skills*` |
+| `/agent-stats` | Thống kê JobBeacon Agent (7/30/90 ngày): KPI (lượt, tỉ lệ lỗi, độ trễ, token, link bịa bị chặn), lượt theo ngày, outcome, tool, model, nhu cầu tìm việc, các lần tìm không ra kết quả | `GET /admin/chat-stats` |
 
 Hợp đồng API đầy đủ: `../Jobbeacon-be/docs/admin-api.md`.
 
