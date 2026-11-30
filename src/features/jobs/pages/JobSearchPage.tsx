@@ -12,6 +12,7 @@ import { useJobs } from '../hooks/useJobs'
 import styles from './JobSearchPage.module.css'
 
 const PAGE_SIZE = 10
+const MAX_RESULT_WINDOW = 100_000
 
 const filterLabels: Record<string, string> = {
   none: 'Không nêu yêu cầu KN',
@@ -104,7 +105,8 @@ export function JobSearchPage() {
     page,
     size: PAGE_SIZE,
   })
-  const totalPages = Math.ceil(total / PAGE_SIZE)
+  // Elasticsearch only pages through the first 100,000 hits (index.max_result_window, set by Jobbeacon-sync).
+  const totalPages = Math.min(Math.ceil(total / PAGE_SIZE), Math.floor(MAX_RESULT_WINDOW / PAGE_SIZE))
 
   const replaceParams = (mutate: (next: URLSearchParams) => void, resetPage = true) => {
     const next = new URLSearchParams(searchParams)
