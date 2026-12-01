@@ -72,6 +72,15 @@
   font-size: var(--text-lg);
 }
 
+.resultsTools {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+}
+
 .sortSelect {
   flex: none;
   font-size: var(--text-sm);
@@ -166,5 +175,289 @@
   .resultsHead {
     align-items: stretch;
     flex-direction: column;
+  }
+}
+
+/* ===== Chế độ bản đồ (view=map) ===== */
+.layout.layoutMap {
+  grid-template-columns: 420px minmax(0, 1fr);
+  gap: 18px;
+  width: min(1480px, calc(100% - 36px));
+  margin: 18px auto 24px;
+}
+
+/* Cột danh sách cuộn riêng, bản đồ đứng yên bên phải. */
+.mapResults {
+  position: sticky;
+  top: 88px;
+  max-height: calc(100dvh - 104px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+  scrollbar-color: #d5deea transparent;
+}
+
+.mapResults .resultsHead {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.mapResults .resultsTools {
+  justify-content: flex-start;
+}
+
+.sheetHandle {
+  display: none;
+}
+
+.mapPane {
+  position: sticky;
+  top: 88px;
+  z-index: 0;
+  height: calc(100dvh - 104px);
+  min-height: 420px;
+  overflow: hidden;
+  border: 1px solid #e5ebf2;
+  border-radius: 12px;
+  background: #eef3f8;
+}
+
+.mapPlaceholder {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: #687d98;
+  font-size: var(--text-sm);
+}
+
+.mapError {
+  position: absolute;
+  top: 56px;
+  left: 50%;
+  z-index: 1001;
+  width: min(360px, calc(100% - 24px));
+  transform: translateX(-50%);
+}
+
+.filterButton {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 12px;
+  border: 1px solid #e5ebf2;
+  border-radius: 8px;
+  color: #263c58;
+  background: #fff;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.filterButton:hover {
+  border-color: #c5def8;
+  color: #087cf0;
+}
+
+.filterButton svg {
+  width: 16px;
+  height: 16px;
+}
+
+.withoutLocation {
+  margin: 14px 0 4px;
+  color: #687d98;
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.backToList {
+  display: none;
+}
+
+/* Panel bộ lọc: ngăn kéo bên trái, chứa đúng component JobFilters. */
+.filterOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(11, 43, 89, 0.35);
+}
+
+.filterPanel {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  width: min(340px, 100%);
+  background: #fff;
+  box-shadow: 8px 0 24px rgba(11, 43, 89, 0.18);
+}
+
+.filterPanelHead {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  padding: 8px 8px 0;
+}
+
+.filterPanelHead button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 8px;
+  color: #52667f;
+  background: none;
+  cursor: pointer;
+}
+
+.filterPanelHead button:hover {
+  color: #087cf0;
+  background: #edf7ff;
+}
+
+.filterPanelHead svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* JobFilters vốn là thẻ sticky ở cột trái; trong panel thì trải hết chiều cao. */
+.filterPanel > aside {
+  position: static;
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Mobile: bản đồ chiếm màn hình, danh sách là bottom sheet. */
+@media (max-width: 900px) {
+  .layout.layoutMap {
+    --sheet-collapsed-height: 56px;
+    display: block;
+    width: 100%;
+    margin: 0;
+  }
+
+  .mapPane {
+    /* Bottom sheet thu gọn che 56px đáy bản đồ: đẩy attribution OSM + ghi chú vị trí lên trên sheet. */
+    --map-bottom-inset: var(--sheet-collapsed-height);
+    position: relative;
+    top: 0;
+    height: calc(100dvh - 72px);
+    min-height: 360px;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .mapResults {
+    position: fixed;
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    max-height: 75dvh;
+    overflow: hidden;
+    padding: 0;
+    border-radius: 16px 16px 0 0;
+    background: #f6f8fb;
+    box-shadow: 0 -6px 24px rgba(11, 43, 89, 0.18);
+  }
+
+  .sheetHandle {
+    position: relative;
+    display: flex;
+    flex: none;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    height: var(--sheet-collapsed-height);
+    padding: 14px 16px 8px;
+    border: 0;
+    border-radius: 16px 16px 0 0;
+    color: #0b2b59;
+    background: #fff;
+    font: inherit;
+    font-weight: var(--font-weight-bold);
+    cursor: pointer;
+  }
+
+  .sheetGrip {
+    position: absolute;
+    top: 7px;
+    left: 50%;
+    width: 40px;
+    height: 4px;
+    border-radius: 999px;
+    background: #d5deea;
+    transform: translateX(-50%);
+  }
+
+  .sheetHandle svg {
+    width: 18px;
+    height: 18px;
+    transition: transform 0.16s;
+  }
+
+  .sheetOpen .sheetHandle svg {
+    transform: rotate(180deg);
+  }
+
+  .sheetBody {
+    display: none;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 12px 14px 16px;
+  }
+
+  .sheetOpen .sheetBody {
+    display: block;
+  }
+
+  .backToList {
+    position: fixed;
+    bottom: calc(var(--sheet-collapsed-height) + 64px);
+    left: 50%;
+    z-index: 21;
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    padding: 10px 16px;
+    border: 0;
+    border-radius: 999px;
+    color: #fff;
+    background: #0b2b59;
+    box-shadow: 0 4px 14px rgba(11, 43, 89, 0.3);
+    font: inherit;
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-bold);
+    transform: translateX(-50%);
+    cursor: pointer;
+  }
+
+  .backToList svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .filterPanel {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheetHandle svg {
+    transition: none;
   }
 }

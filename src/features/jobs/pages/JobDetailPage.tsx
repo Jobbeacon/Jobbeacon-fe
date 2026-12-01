@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { Suspense, lazy, useEffect, useMemo } from 'react'
 import {
   ArrowRight,
   BriefcaseBusiness,
@@ -28,6 +28,9 @@ import { useTrackJobInteraction } from '../hooks/useTrackJobInteraction'
 import { getCategoryPaths } from '../utils/category'
 import type { JobDetail } from '../types/job.types'
 import styles from './JobDetailPage.module.css'
+
+// Bản đồ tải lười để Leaflet không vào bundle chính.
+const JobLocationMiniMap = lazy(() => import('../components/JobLocationMiniMap'))
 
 function JobDescription({ html }: { html: string }) {
   const safeHtml = useMemo(() => sanitizeHtml(html), [html])
@@ -178,6 +181,17 @@ function JobDetailContent({ job }: { job: JobDetail }) {
             Nút ứng tuyển sẽ mở tin gốc để bạn nộp hồ sơ tại nguồn tuyển dụng.
           </p>
         </div>
+
+        {job.places.length > 0 ? (
+          <section className={`${styles.card} ${styles.mapCard}`} aria-labelledby="job-location-heading">
+            <h2 id="job-location-heading" className={styles.mapHeading}>
+              Địa điểm làm việc
+            </h2>
+            <Suspense fallback={<div className={styles.mapPlaceholder} aria-hidden="true" />}>
+              <JobLocationMiniMap places={job.places} />
+            </Suspense>
+          </section>
+        ) : null}
 
         {job.company ? (
           <div className={`${styles.card} ${styles.companyMini}`}>

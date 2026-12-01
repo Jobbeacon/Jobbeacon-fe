@@ -21,6 +21,11 @@
   transform: translateY(-1px);
 }
 
+.row.highlighted {
+  border-color: #f97316;
+  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.18), 0 5px 14px rgba(30, 68, 107, 0.04);
+}
+
 .logo {
   display: grid;
   place-items: center;
