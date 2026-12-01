@@ -36,7 +36,9 @@ export function NotificationBell() {
   }, [open])
 
   const handleSelect = async (notification: AppNotification) => {
-    setOpen(false)
+    const target = getNotificationTarget(notification)
+    // Không có đích: thông báo tự mở danh sách job tại chỗ, dropdown giữ nguyên
+    if (target) setOpen(false)
     if (!notification.read) {
       try {
         await markRead(notification.id)
@@ -44,7 +46,7 @@ export function NotificationBell() {
         // Lỗi đánh dấu đã đọc không chặn điều hướng
       }
     }
-    navigate(getNotificationTarget(notification))
+    if (target) navigate(target)
   }
 
   const badge = unreadCount > 99 ? '99+' : String(unreadCount)

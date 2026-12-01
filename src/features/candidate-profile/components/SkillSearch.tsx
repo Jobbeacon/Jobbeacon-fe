@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useSkillSearch } from '../hooks/useSkillSearch'
 import type { SkillSearchItem } from '../types/candidate-profile.types'
-import { Combobox } from './Combobox'
+import { Combobox } from '../../../shared/components/ui/Combobox'
 
 type SkillSearchProps = {
   existingSkillIds: Set<string>

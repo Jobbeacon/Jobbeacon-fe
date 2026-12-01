@@ -1,5 +1,5 @@
 import { ROUTE_PATHS } from '../../../app/router/route-paths'
-import type { AppNotification } from '../types/notification.types'
+import type { AppNotification, NotificationJobItem } from '../types/notification.types'
 
 // Đường dẫn trang danh sách thông báo
 export const NOTIFICATIONS_PATH = ROUTE_PATHS.NOTIFICATIONS
@@ -17,18 +17,28 @@ export function toInternalPath(url: string): string | null {
   }
 }
 
-// Đích điều hướng khi bấm một thông báo
-export function getNotificationTarget(notification: AppNotification): string {
+// Đường dẫn tới trang chi tiết của một job trong digest; null nếu không có đích hợp lệ
+export function getJobPath(job: NotificationJobItem): string | null {
+  const internal = job.url ? toInternalPath(job.url) : null
+  if (internal) return internal
+  return job.jobId ? `/jobs/${encodeURIComponent(job.jobId)}` : null
+}
+
+// Digest có nhiều job: bấm vào thì mở danh sách job ngay trong thông báo thay vì điều hướng
+export function getDigestJobs(notification: AppNotification): NotificationJobItem[] {
+  if (notification.type !== 'JOB_MATCH_DIGEST') return []
+  const jobs = notification.digest?.jobs ?? []
+  return jobs.length > 1 ? jobs.filter((job) => getJobPath(job) !== null) : []
+}
+
+// Đích điều hướng khi bấm một thông báo; null nghĩa là thông báo tự mở rộng tại chỗ, không điều hướng
+export function getNotificationTarget(notification: AppNotification): string | null {
+  if (getDigestJobs(notification).length > 0) return null
   switch (notification.type) {
     case 'JOB_MATCH_DIGEST': {
       const jobs = notification.digest?.jobs ?? []
-      if (jobs.length === 1) {
-        const job = jobs[0]
-        const internal = job.url ? toInternalPath(job.url) : null
-        if (internal) return internal
-        if (job.jobId) return `/jobs/${encodeURIComponent(job.jobId)}`
-      }
-      return NOTIFICATIONS_PATH
+      const path = jobs.length === 1 ? getJobPath(jobs[0]) : null
+      return path ?? NOTIFICATIONS_PATH
     }
     default:
       return NOTIFICATIONS_PATH

@@ -1,0 +1,83 @@
+/* Khung ô từ khoá: thay cho <label> cũ trong thanh tìm kiếm, popover gợi ý canh theo khung này. */
+.field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  border-right: 1px solid #e7edf5;
+  color: #52627c;
+}
+
+.field:focus-within {
+  box-shadow: inset 0 0 0 2px rgba(8, 124, 240, 0.25);
+}
+
+.searchIcon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+/* Bỏ position của Combobox để popover canh theo cả khung (2 class để thắng `.combobox` của Combobox). */
+.field > .combobox {
+  position: static;
+  min-width: 0;
+}
+
+/* Giữ giao diện ô nhập cũ: chữ sát icon, màu chữ và placeholder như trước khi có gợi ý.
+   Selector dài hơn để thắng style `inline` của Combobox. */
+.field > .combobox label,
+.field > .combobox label:focus-within {
+  padding: 0;
+}
+
+.field.bar > .combobox label input,
+.field.bar > .combobox label input:focus,
+.field.hero > .combobox label input,
+.field.hero > .combobox label input:focus {
+  color: #263c58;
+}
+
+.field > .combobox label input::placeholder {
+  color: revert;
+}
+
+.logo {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  object-fit: contain;
+}
+
+.bar {
+  gap: 10px;
+  min-height: 56px;
+  padding: 0 16px;
+}
+
+.hero {
+  gap: 9px;
+  min-height: 58px;
+  padding: 0 16px;
+  border-radius: 8px 0 0 8px;
+}
+
+.hero .searchIcon {
+  color: #1889ee;
+}
+
+@media (max-width: 760px) {
+  .field {
+    border-right: 0;
+    border-bottom: 1px solid #e7edf5;
+  }
+
+  .bar {
+    min-height: 52px;
+  }
+
+  .hero {
+    min-height: 52px;
+    border-radius: 8px 8px 0 0;
+  }
+}

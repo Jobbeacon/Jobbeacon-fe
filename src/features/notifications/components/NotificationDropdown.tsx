@@ -32,7 +32,7 @@ export function NotificationDropdown({ id, onSelect, onClose }: NotificationDrop
       <ul className={styles.list}>
         {latest.map((notification) => (
           <li key={notification.id}>
-            <NotificationItem notification={notification} onSelect={onSelect} />
+            <NotificationItem notification={notification} onSelect={onSelect} onJobClick={onClose} />
           </li>
         ))}
       </ul>

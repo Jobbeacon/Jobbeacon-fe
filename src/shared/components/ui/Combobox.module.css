@@ -85,6 +85,9 @@
 }
 
 .option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   padding: 9px 10px;
   border-radius: 7px;
   color: #142a47;
@@ -95,6 +98,97 @@
 .optionActive {
   color: #087cf0;
   background: #edf7ff;
+}
+
+.optionIcon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: #8a9ab0;
+}
+
+.optionIcon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.optionActive .optionIcon {
+  color: inherit;
+}
+
+.optionBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.optionName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.optionDescription {
+  overflow: hidden;
+  color: #687d98;
+  font-size: var(--text-xs, 12px);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.optionMeta {
+  flex: 0 0 auto;
+  color: #8a9ab0;
+  font-size: var(--text-xs, 12px);
+  white-space: nowrap;
+}
+
+.mark {
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  font-weight: 700;
+}
+
+/* Grouped list: taller popover, a small header above each group. */
+.popoverGrouped {
+  max-height: 380px;
+}
+
+.group + .group {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid #eef2f7;
+}
+
+.groupHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px 4px;
+}
+
+.groupLabel {
+  color: #8a9ab0;
+  font-size: var(--text-xs, 12px);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.groupAction {
+  padding: 0;
+  border: 0;
+  color: #087cf0;
+  background: transparent;
+  font: inherit;
+  font-size: var(--text-xs, 12px);
+  cursor: pointer;
+}
+
+.groupAction:hover {
+  text-decoration: underline;
 }
 
 .status {

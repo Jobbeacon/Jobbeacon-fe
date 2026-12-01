@@ -138,6 +138,8 @@ export type JobSearchParams = {
   postedWithin: string[]
   sources: string[]
   sortBy: string
+  /** true → gửi `exact=true`: BE không chạy truy vấn gần đúng khi không có kết quả. */
+  exact?: boolean
   page: number
   size: number
 }
@@ -145,4 +147,39 @@ export type JobSearchParams = {
 export type JobSearchResult = {
   jobs: JobSummary[]
   total: number
+  /** Kết quả đến từ truy vấn gần đúng vì từ khoá gốc không có kết quả. */
+  fuzzy: boolean
+  /** Từ khoá BE đã sửa (có thể null kể cả khi `fuzzy`). */
+  didYouMean: string | null
+}
+
+// Gợi ý khi gõ: GET /jobs/suggest?q=&size=
+export type JobSuggestionsApiDto = {
+  titles: { text: string; count: number }[] | null
+  skills: { id: string; name: string; count: number }[] | null
+  companies: { id: string; name: string; logo_url: string | null; count: number }[] | null
+}
+
+export type TitleSuggestion = {
+  text: string
+  count: number
+}
+
+export type SkillSuggestion = {
+  id: string
+  name: string
+  count: number
+}
+
+export type CompanySuggestion = {
+  id: string
+  name: string
+  logoUrl: string | null
+  count: number
+}
+
+export type JobSuggestions = {
+  titles: TitleSuggestion[]
+  skills: SkillSuggestion[]
+  companies: CompanySuggestion[]
 }
