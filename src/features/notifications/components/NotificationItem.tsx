@@ -1,10 +1,14 @@
+import { useState } from 'react'
 import type { AppNotification } from '../types/notification.types'
-import { formatRelativeTime } from './notification-links'
+import { DigestJobList } from './DigestJobList'
+import { formatRelativeTime, getDigestJobs } from './notification-links'
 import styles from './Notifications.module.css'
 
 type NotificationItemProps = {
   notification: AppNotification
   onSelect: (notification: AppNotification) => void
+  // Gọi khi người dùng bấm một job trong danh sách mở rộng (vd. để đóng dropdown)
+  onJobClick?: () => void
 }
 
 function getFallbackTitle(notification: AppNotification): string {
@@ -18,28 +22,42 @@ function getFallbackTitle(notification: AppNotification): string {
   }
 }
 
-export function NotificationItem({ notification, onSelect }: NotificationItemProps) {
+export function NotificationItem({ notification, onSelect, onJobClick }: NotificationItemProps) {
+  const [expanded, setExpanded] = useState(false)
   const title = notification.title?.trim() || getFallbackTitle(notification)
   const body = notification.body?.trim()
+  const digestJobs = getDigestJobs(notification)
+  const expandable = digestJobs.length > 0
+  const jobListId = `notification-jobs-${notification.id}`
+
+  const handleClick = () => {
+    if (expandable) setExpanded((value) => !value)
+    onSelect(notification)
+  }
 
   return (
-    <button
-      type="button"
-      className={notification.read ? styles.item : `${styles.item} ${styles.itemUnread}`}
-      onClick={() => onSelect(notification)}
-    >
-      <span className={styles.itemContent}>
-        <span className={styles.itemTitle}>{title}</span>
-        {body ? <span className={styles.itemBody}>{body}</span> : null}
-        <time className={styles.itemTime} dateTime={notification.createdAt}>
-          {formatRelativeTime(notification.createdAt)}
-        </time>
-      </span>
-      {notification.read ? null : (
-        <span className={styles.unreadDot}>
-          <span className={styles.srOnly}>Chưa đọc</span>
+    <div className={notification.read ? undefined : styles.itemUnread}>
+      <button
+        type="button"
+        className={styles.item}
+        onClick={handleClick}
+        aria-expanded={expandable ? expanded : undefined}
+        aria-controls={expandable && expanded ? jobListId : undefined}
+      >
+        <span className={styles.itemContent}>
+          <span className={styles.itemTitle}>{title}</span>
+          {body && !expanded ? <span className={styles.itemBody}>{body}</span> : null}
+          <time className={styles.itemTime} dateTime={notification.createdAt}>
+            {formatRelativeTime(notification.createdAt)}
+          </time>
         </span>
-      )}
-    </button>
+        {notification.read ? null : (
+          <span className={styles.unreadDot}>
+            <span className={styles.srOnly}>Chưa đọc</span>
+          </span>
+        )}
+      </button>
+      {expandable && expanded ? <DigestJobList id={jobListId} jobs={digestJobs} onJobClick={onJobClick} /> : null}
+    </div>
   )
 }
