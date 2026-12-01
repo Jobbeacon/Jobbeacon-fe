@@ -4,6 +4,12 @@ import type {
   CategoryNode,
   FacetItem,
   JobFacets,
+  JobMapApiDto,
+  JobMapPoint,
+  JobMapPointApiDto,
+  JobMapResult,
+  JobPlace,
+  JobPlaceApiDto,
   LocationItem,
   CategoryApiDto,
   JobCategory,
@@ -68,6 +74,29 @@ export function toJobSummary(job: JobSummaryApiDto): JobSummary {
     maxSalary: job.max_salary,
     currency: job.currency,
     postedDate: job.posted_date,
+    placeKeys: job.place_keys ?? [],
+  }
+}
+
+function toJobPlace(place: JobPlaceApiDto): JobPlace {
+  return {
+    key: place.key,
+    wardName: place.ward_name,
+    provinceName: place.province_name,
+    lat: place.lat,
+    lon: place.lon,
+    precision: place.precision,
+  }
+}
+
+function toJobMapPoint(point: JobMapPointApiDto): JobMapPoint {
+  return {
+    key: point.key,
+    lat: point.lat,
+    lon: point.lon,
+    precision: point.precision,
+    label: point.label ?? '',
+    jobCount: point.job_count,
   }
 }
 
@@ -83,6 +112,7 @@ function toJobDetail(job: JobDetailApiDto): JobDetail {
     currency: job.currency,
     skills: job.skills ?? [],
     postedDate: job.posted_date,
+    placeKeys: (job.places ?? []).map((place) => place.key),
     company: job.company
       ? { id: job.company.id, name: job.company.name, logoUrl: job.company.logo_url }
       : null,
@@ -94,6 +124,7 @@ function toJobDetail(job: JobDetailApiDto): JobDetail {
     salaryPeriod: job.salary_period,
     categories: (job.categories ?? []).map(toCategory),
     sources: (job.job_sources ?? []).map(toSource),
+    places: (job.places ?? []).map(toJobPlace),
   }
 }
 
@@ -158,8 +189,9 @@ function appendList(params: URLSearchParams, key: string, values: string[]) {
   if (joined) params.set(key, joined)
 }
 
-export async function searchJobs(query: JobSearchParams, signal?: AbortSignal): Promise<JobSearchResult> {
-  const params = new URLSearchParams({ page: String(query.page), size: String(query.size) })
+// Bộ lọc dùng chung cho danh sách (`/jobs`) và bản đồ (`/jobs/map`) để hai bên luôn khớp nhau.
+function filterParams(query: JobSearchParams) {
+  const params = new URLSearchParams()
   if (query.keyword.trim()) params.set('keyword', query.keyword.trim())
   if (query.location.trim()) params.set('location', query.location.trim())
   appendList(params, 'locations', query.locations)
@@ -173,6 +205,15 @@ export async function searchJobs(query: JobSearchParams, signal?: AbortSignal): 
   appendList(params, 'employment_types', query.employmentTypes)
   appendList(params, 'posted_within', query.postedWithin)
   appendList(params, 'sources', query.sources)
+  if (query.bbox?.trim()) params.set('bbox', query.bbox.trim())
+  if (query.place?.trim()) params.set('place', query.place.trim())
+  return params
+}
+
+export async function searchJobs(query: JobSearchParams, signal?: AbortSignal): Promise<JobSearchResult> {
+  const params = filterParams(query)
+  params.set('page', String(query.page))
+  params.set('size', String(query.size))
   if (query.sortBy && query.sortBy !== 'posted_date') params.set('sort_by', query.sortBy)
   if (query.exact) params.set('exact', 'true')
 
@@ -186,6 +227,21 @@ export async function searchJobs(query: JobSearchParams, signal?: AbortSignal): 
     total: data.amount,
     fuzzy: data.fuzzy === true,
     didYouMean: data.did_you_mean?.trim() || null,
+  }
+}
+
+/** Ghim bản đồ theo cùng bộ lọc với danh sách; BE bỏ qua page/size/sort_by. */
+export async function getJobMap(query: JobSearchParams, signal?: AbortSignal): Promise<JobMapResult> {
+  const params = filterParams(query).toString()
+  const search = params ? `?${params}` : ''
+  const response = await backendService.get<ApiResponse<JobMapApiDto>>(`${JOBS_ENDPOINT}/map${search}`, {
+    signal,
+    authenticated: false,
+  })
+  return {
+    points: (response.data.points ?? []).map(toJobMapPoint),
+    totalInView: response.data.total_in_view ?? 0,
+    withoutLocation: response.data.without_location ?? 0,
   }
 }
 

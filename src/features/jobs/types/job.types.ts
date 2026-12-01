@@ -8,6 +8,33 @@ export type JobSummaryApiDto = {
   currency: string | null
   company_logo_url: string | null
   posted_date: string | null
+  place_keys?: string[] | null
+}
+
+export type JobPlacePrecision = 'ward' | 'province'
+
+export type JobPlaceApiDto = {
+  key: string
+  ward_name: string | null
+  province_name: string | null
+  lat: number
+  lon: number
+  precision: JobPlacePrecision
+}
+
+export type JobMapPointApiDto = {
+  key: string
+  lat: number
+  lon: number
+  precision: JobPlacePrecision
+  label: string | null
+  job_count: number
+}
+
+export type JobMapApiDto = {
+  points: JobMapPointApiDto[] | null
+  total_in_view: number | null
+  without_location: number | null
 }
 
 export type SkillApiDto = {
@@ -52,6 +79,7 @@ export type JobDetailApiDto = {
   skills: SkillApiDto[] | null
   categories: CategoryApiDto[] | null
   job_sources: JobSourceApiDto[] | null
+  places?: JobPlaceApiDto[] | null
 }
 
 export type JobSkill = {
@@ -89,6 +117,18 @@ export type JobSummary = {
   maxSalary: number | null
   currency: string | null
   postedDate: string | null
+  /** Khoá ghim bản đồ của job (vd. `w:00070`, `p:79`), rỗng nếu không có vị trí. */
+  placeKeys: string[]
+}
+
+/** Vị trí gần đúng của job: tâm phường/xã hoặc tâm tỉnh. */
+export type JobPlace = {
+  key: string
+  wardName: string | null
+  provinceName: string | null
+  lat: number
+  lon: number
+  precision: JobPlacePrecision
 }
 
 export type JobDetail = JobSummary & {
@@ -102,6 +142,22 @@ export type JobDetail = JobSummary & {
   salaryPeriod: string | null
   categories: JobCategory[]
   sources: JobSource[]
+  places: JobPlace[]
+}
+
+export type JobMapPoint = {
+  key: string
+  lat: number
+  lon: number
+  precision: JobPlacePrecision
+  label: string
+  jobCount: number
+}
+
+export type JobMapResult = {
+  points: JobMapPoint[]
+  totalInView: number
+  withoutLocation: number
 }
 
 export type LocationItem = {
@@ -142,6 +198,10 @@ export type JobSearchParams = {
   exact?: boolean
   page: number
   size: number
+  /** Khung bản đồ `minLon,minLat,maxLon,maxLat` (theo `toBBoxString()` của Leaflet). */
+  bbox?: string
+  /** Khoá ghim (`w:<mã phường>` | `p:<mã tỉnh>`). */
+  place?: string
 }
 
 export type JobSearchResult = {

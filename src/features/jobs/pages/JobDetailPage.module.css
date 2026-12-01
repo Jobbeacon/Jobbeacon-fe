@@ -395,6 +395,22 @@
   font-size: 0.86rem;
 }
 
+/* Bản đồ nhỏ vị trí làm việc */
+.mapCard {
+  padding: 16px;
+}
+
+.mapHeading {
+  margin: 0 0 12px;
+  color: #142a47;
+  font-size: 1rem;
+}
+
+.mapPlaceholder {
+  height: 220px;
+  border-radius: 10px;
+  background: #eef3f8;
+}
 
 .page .btnGhost {
   display: inline-block;

@@ -7,11 +7,27 @@ import type { JobSummary } from '../types/job.types'
 import { CompanyLogo } from './CompanyLogo'
 import styles from './JobList.module.css'
 
-function JobRow({ job, note }: { job: JobSummary; note: string | null }) {
+type JobRowProps = {
+  job: JobSummary
+  note: string | null
+  highlighted: boolean
+  onHoverChange?: (hovered: boolean) => void
+}
+
+function JobRow({ job, note, highlighted, onHoverChange }: JobRowProps) {
   const { isSaved, toggleSaved } = useSavedJob(job.id)
+  // Chỉ gắn sự kiện rê/focus khi trang cần (chế độ bản đồ).
+  const hoverHandlers = onHoverChange
+    ? {
+        onMouseEnter: () => onHoverChange(true),
+        onMouseLeave: () => onHoverChange(false),
+        onFocus: () => onHoverChange(true),
+        onBlur: () => onHoverChange(false),
+      }
+    : {}
 
   return (
-    <article className={styles.row}>
+    <article className={highlighted ? `${styles.row} ${styles.highlighted}` : styles.row} {...hoverHandlers}>
       <CompanyLogo className={styles.logo} name={job.companyName} logoUrl={job.companyLogoUrl} />
       <div className={styles.body}>
         <h3>
@@ -58,14 +74,26 @@ function JobRow({ job, note }: { job: JobSummary; note: string | null }) {
 export function JobList<T extends JobSummary>({
   jobs,
   getNote,
+  highlightedKeys,
+  onHoverChange,
 }: {
   jobs: T[]
   getNote?: (job: T) => string | null
+  /** Key vị trí đang được làm nổi trên bản đồ: thẻ có `placeKeys` chứa key này sẽ sáng lên. */
+  highlightedKeys?: string[]
+  /** Rê chuột/focus vào thẻ (job) hoặc rời ra (null). */
+  onHoverChange?: (job: T | null) => void
 }) {
   return (
     <div className={styles.list}>
       {jobs.map((job) => (
-        <JobRow key={job.id} job={job} note={getNote?.(job) ?? null} />
+        <JobRow
+          key={job.id}
+          job={job}
+          note={getNote?.(job) ?? null}
+          highlighted={Boolean(highlightedKeys?.length) && job.placeKeys.some((key) => highlightedKeys?.includes(key))}
+          onHoverChange={onHoverChange ? (hovered) => onHoverChange(hovered ? job : null) : undefined}
+        />
       ))}
     </div>
   )

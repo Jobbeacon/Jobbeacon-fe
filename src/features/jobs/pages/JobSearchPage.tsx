@@ -1,16 +1,24 @@
-import { useRef } from 'react'
-import { SearchCheck, X } from 'lucide-react'
+import { Suspense, lazy, useEffect, useId, useRef, useState } from 'react'
+import type { ReactNode, RefObject } from 'react'
+import { ChevronUp, List, SearchCheck, SlidersHorizontal, X } from 'lucide-react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ErrorState } from '../../../shared/components/common/ErrorState'
 import { Pagination } from '../../../shared/components/ui/Pagination'
 import { JobFilters } from '../components/JobFilters'
 import type { JobFiltersState } from '../components/JobFilters'
 import { JobList, JobListSkeleton } from '../components/JobList'
+import { JobMapToggle } from '../components/JobMapToggle'
+import type { JobSearchView } from '../components/JobMapToggle'
 import { JobSearchBar } from '../components/JobSearchBar'
 import { locationChipGroups } from '../utils/locationPlaces'
+import { useJobMap } from '../hooks/useJobMap'
 import { useJobs } from '../hooks/useJobs'
 import { addRecentSearch } from '../utils/recentSearches'
+import type { JobMapPoint, JobSearchParams, JobSummary } from '../types/job.types'
 import styles from './JobSearchPage.module.css'
+
+// Bản đồ (Leaflet) tách chunk riêng, chỉ tải khi bật view=map.
+const JobMap = lazy(() => import('../components/JobMap'))
 
 const PAGE_SIZE = 10
 const MAX_RESULT_WINDOW = 100_000
@@ -62,8 +70,9 @@ function readPlaces(location: string) {
 
 type ResultsMatch = { fuzzy: boolean; didYouMean: string | null }
 
-function getResultsTitle(total: number, keyword: string, location: string, match: ResultsMatch) {
+function getResultsTitle(total: number, keyword: string, location: string, bbox: string, match: ResultsMatch) {
   const count = `${total.toLocaleString('vi-VN')} việc làm`
+  if (bbox) return `${count} trong khung`
   // Kết quả gần đúng: không gắn số lượng với từ khoá gốc vì không có job nào khớp từ khoá đó.
   let keywordPart = keyword ? ` cho “${keyword}”` : ''
   if (keyword && match.fuzzy) {
@@ -75,10 +84,90 @@ function getResultsTitle(total: number, keyword: string, location: string, match
   return `${count}${keywordPart}${locationPart}`
 }
 
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+/**
+ * Panel bộ lọc ở chế độ bản đồ (modal): focus vào panel khi mở, giữ Tab trong panel, khoá cuộn body,
+ * đóng bằng Esc/nút X/bấm nền và trả focus về nút "Bộ lọc".
+ */
+function FiltersPanel({
+  onClose,
+  returnFocusRef,
+  children,
+}: {
+  onClose: () => void
+  returnFocusRef: RefObject<HTMLButtonElement | null>
+  children: ReactNode
+}) {
+  const closeRef = useRef<HTMLButtonElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const returnTarget = returnFocusRef.current
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    closeRef.current?.focus()
+    return () => {
+      document.body.style.overflow = previousOverflow
+      returnTarget?.focus()
+    }
+  }, [returnFocusRef])
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onClose()
+        return
+      }
+      if (event.key !== 'Tab' || !panelRef.current) return
+      // Giữ Tab vòng trong panel.
+      const focusable = [...panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)].filter(
+        (element) => element.offsetParent !== null,
+      )
+      if (focusable.length === 0) return
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      const active = document.activeElement
+      const inside = active instanceof Node && panelRef.current.contains(active)
+      if (event.shiftKey && (active === first || !inside)) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && (active === last || !inside)) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [onClose])
+
+  return (
+    <div className={styles.filterOverlay} onClick={onClose}>
+      <div
+        className={styles.filterPanel}
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Bộ lọc"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className={styles.filterPanelHead}>
+          <button type="button" ref={closeRef} onClick={onClose} aria-label="Đóng bộ lọc">
+            <X aria-hidden="true" />
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  )
+}
+
 export function JobSearchPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
   const resultsRef = useRef<HTMLDivElement>(null)
+  const filterButtonRef = useRef<HTMLButtonElement>(null)
 
   const keyword = searchParams.get('keyword') ?? ''
   const location = searchParams.get('location') ?? ''
@@ -86,6 +175,9 @@ export function JobSearchPage() {
   const page = parsePage(searchParams.get('page'))
   const sortBy = searchParams.get('sort_by') ?? 'posted_date'
   const exact = searchParams.get('exact') === 'true'
+  const view: JobSearchView = searchParams.get('view') === 'map' ? 'map' : 'list'
+  const isMap = view === 'map'
+  const bbox = searchParams.get('bbox') ?? ''
   const filters: JobFiltersState = {
     locations: readList(searchParams, 'locations'),
     categories: readList(searchParams, 'categories'),
@@ -98,7 +190,7 @@ export function JobSearchPage() {
     sources: readList(searchParams, 'sources'),
   }
 
-  const { jobs, total, fuzzy, didYouMean, isLoading, isInitialLoading, error, retry } = useJobs({
+  const searchQuery: JobSearchParams = {
     keyword,
     location,
     locations: [],
@@ -114,7 +206,26 @@ export function JobSearchPage() {
     exact,
     page,
     size: PAGE_SIZE,
-  })
+    bbox,
+  }
+  const { jobs, total, fuzzy, didYouMean, isLoading, isInitialLoading, error, retry } = useJobs(searchQuery)
+  const jobMap = useJobMap(searchQuery, isMap)
+  // Liên kết rê chuột giữa thẻ job và ghim bản đồ. Gắn với danh sách + ghim đang hiển thị:
+  // đổi trang/bộ lọc (jobs hoặc points đổi) → trạng thái rê tự hết hiệu lực, không cần effect reset.
+  type HoverScope = { jobs: JobSummary[]; points: JobMapPoint[] }
+  const [hoverJobState, setHoverJobState] = useState<(HoverScope & { job: JobSummary }) | null>(null)
+  const [hoverPinState, setHoverPinState] = useState<(HoverScope & { keys: string[] }) | null>(null)
+  const isCurrentScope = (scope: HoverScope) => scope.jobs === jobs && scope.points === jobMap.points
+  const hoveredJob = hoverJobState && isCurrentScope(hoverJobState) ? hoverJobState.job : null
+  const hoveredPinKeys = hoverPinState && isCurrentScope(hoverPinState) ? hoverPinState.keys : []
+  const setHoveredJob = (job: JobSummary | null) =>
+    setHoverJobState(job ? { job, jobs, points: jobMap.points } : null)
+  const setHoveredPinKeys = (keys: string[]) =>
+    setHoverPinState(keys.length ? { keys, jobs, points: jobMap.points } : null)
+
+  const sheetBodyId = useId()
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const [sheetOpen, setSheetOpen] = useState(false)
   // Elasticsearch only pages through the first 100,000 hits (index.max_result_window, set by Jobbeacon-sync).
   const totalPages = Math.min(Math.ceil(total / PAGE_SIZE), Math.floor(MAX_RESULT_WINDOW / PAGE_SIZE))
 
@@ -137,12 +248,35 @@ export function JobSearchPage() {
       if (nextPage > 1) next.set('page', String(nextPage))
       else next.delete('page')
     }, false)
+    if (isMap) {
+      // Danh sách ở chế độ bản đồ cuộn trong cột/bottom sheet riêng.
+      resultsRef.current?.scrollTo({ top: 0 })
+      resultsRef.current?.querySelector(`.${styles.sheetBody}`)?.scrollTo({ top: 0 })
+      return
+    }
     resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
-  const clearSearch = () => setSearchParams(new URLSearchParams())
+  // Giữ chế độ xem khi xóa bộ lọc.
+  const clearSearch = () => setSearchParams(new URLSearchParams(isMap ? { view: 'map' } : {}))
+
+  const changeView = (nextView: JobSearchView) => {
+    if (nextView === view) return
+    replaceParams((next) => {
+      if (nextView === 'map') next.set('view', 'map')
+      else next.delete('view')
+    }, false)
+    setFiltersOpen(false)
+    setSheetOpen(false)
+    setHoveredJob(null)
+    setHoveredPinKeys([])
+  }
+
+  const searchArea = (nextBbox: string) => replaceParams((next) => next.set('bbox', nextBbox))
 
   const revealResults = () => {
+    // Chế độ bản đồ: danh sách và bản đồ luôn trong khung nhìn, không cuộn trang.
+    if (isMap) return
     const results = resultsRef.current
     if (!results) return
     const top = results.getBoundingClientRect().top
@@ -221,7 +355,110 @@ export function JobSearchPage() {
     ...(filters.maxSalary
       ? [{ label: `Đến ${formatSalaryMillions(filters.maxSalary)} triệu`, remove: () => replaceParams((next) => next.delete('max_salary')) }]
       : []),
+    ...(bbox ? [{ label: 'Trong khu vực bản đồ', remove: () => replaceParams((next) => next.delete('bbox')) }] : []),
   ]
+
+  const resultsBody = (
+    <>
+      <div className={styles.resultsHead}>
+        <h2 aria-live="polite">
+          {getResultsTitle(total, keyword, location, bbox, { fuzzy: fuzzy && !isLoading, didYouMean })}
+        </h2>
+        <div className={styles.resultsTools}>
+          {isMap ? (
+            <button
+              type="button"
+              className={styles.filterButton}
+              ref={filterButtonRef}
+              aria-haspopup="dialog"
+              aria-expanded={filtersOpen}
+              onClick={() => setFiltersOpen(true)}
+            >
+              <SlidersHorizontal aria-hidden="true" />
+              Bộ lọc
+            </button>
+          ) : null}
+          <JobMapToggle view={view} onChange={changeView} />
+          <select
+            className={styles.sortSelect}
+            aria-label="Sắp xếp"
+            value={sortBy}
+            onChange={(event) =>
+              replaceParams((next) => {
+                if (event.target.value === 'posted_date') next.delete('sort_by')
+                else next.set('sort_by', event.target.value)
+              })
+            }
+          >
+            <option value="posted_date">Mới nhất</option>
+            <option value="relevance">Phù hợp nhất</option>
+            <option value="max_salary">Lương cao đến thấp</option>
+            <option value="salary_asc">Lương thấp đến cao</option>
+          </select>
+        </div>
+      </div>
+
+      <div aria-live="polite">
+        {showFuzzyNotice ? (
+          <div className={styles.fuzzyNotice}>
+            <SearchCheck aria-hidden="true" />
+            <p>
+              Không tìm thấy kết quả cho “{keyword}”. Đang hiển thị kết quả gần đúng
+              {didYouMean ? ` cho “${didYouMean}”` : ''}.
+            </p>
+            <div className={styles.fuzzyActions}>
+              {didYouMean ? (
+                <button type="button" className={styles.fuzzyPrimary} onClick={searchSuggestedKeyword}>
+                  Tìm “{didYouMean}”
+                </button>
+              ) : null}
+              <button type="button" onClick={searchExactKeyword}>
+                Chỉ tìm chính xác “{keyword}”
+              </button>
+            </div>
+          </div>
+        ) : null}
+      </div>
+
+      {chips.length > 0 ? (
+        <div className={styles.activeFilters}>
+          {chips.map((chip, index) => (
+            <button type="button" className={styles.chip} key={`${chip.label}-${index}`} onClick={chip.remove}>
+              {chip.label}
+              <X aria-label={`Bỏ ${chip.label}`} />
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      {isInitialLoading ? <JobListSkeleton count={5} /> : null}
+      {error ? <ErrorState message={error} onRetry={retry} /> : null}
+      {!isInitialLoading && !isLoading && !error && jobs.length === 0 ? (
+        <div className={styles.empty}>
+          <h3>Không tìm thấy việc làm phù hợp</h3>
+          <p>{bbox ? 'Thử kéo bản đồ sang khu vực khác hoặc bỏ bớt bộ lọc.' : 'Thử đổi từ khóa hoặc bỏ bớt bộ lọc.'}</p>
+          <button type="button" onClick={clearSearch}>
+            Xem tất cả việc làm
+          </button>
+        </div>
+      ) : null}
+      {jobs.length > 0 ? (
+        <div className={isLoading ? styles.resultsBusy : undefined} aria-busy={isLoading}>
+          {isMap ? (
+            <JobList jobs={jobs} highlightedKeys={hoveredPinKeys} onHoverChange={setHoveredJob} />
+          ) : (
+            <JobList jobs={jobs} />
+          )}
+          <Pagination page={page} totalPages={totalPages} onChange={handlePageChange} />
+        </div>
+      ) : null}
+      {isMap && jobMap.withoutLocation > 0 ? (
+        <p className={styles.withoutLocation}>
+          {jobMap.withoutLocation.toLocaleString('vi-VN')} việc làm không có vị trí trên bản đồ
+        </p>
+      ) : null}
+    </>
+  )
 
   return (
     <main className={styles.page}>
@@ -259,82 +496,65 @@ export function JobSearchPage() {
         />
       </section>
 
-      <div className={styles.layout}>
-        <JobFilters value={filters} onChange={applyFilters} onReset={clearSearch} />
+      <div className={isMap ? `${styles.layout} ${styles.layoutMap}` : styles.layout}>
+        {isMap ? null : <JobFilters value={filters} onChange={applyFilters} onReset={clearSearch} />}
 
-        <div className={styles.results} ref={resultsRef}>
-          <div className={styles.resultsHead}>
-            <h2 aria-live="polite">{getResultsTitle(total, keyword, location, { fuzzy: fuzzy && !isLoading, didYouMean })}</h2>
-            <select
-              className={styles.sortSelect}
-              aria-label="Sắp xếp"
-              value={sortBy}
-              onChange={(event) =>
-                replaceParams((next) => {
-                  if (event.target.value === 'posted_date') next.delete('sort_by')
-                  else next.set('sort_by', event.target.value)
-                })
-              }
+        <div
+          className={
+            isMap ? `${styles.results} ${styles.mapResults} ${sheetOpen ? styles.sheetOpen : ''}` : styles.results
+          }
+          ref={resultsRef}
+        >
+          {isMap ? (
+            <button
+              type="button"
+              className={styles.sheetHandle}
+              aria-expanded={sheetOpen}
+              aria-controls={sheetBodyId}
+              onClick={() => setSheetOpen((open) => !open)}
             >
-              <option value="posted_date">Mới nhất</option>
-              <option value="relevance">Phù hợp nhất</option>
-              <option value="max_salary">Lương cao đến thấp</option>
-              <option value="salary_asc">Lương thấp đến cao</option>
-            </select>
-          </div>
+              <span className={styles.sheetGrip} aria-hidden="true" />
+              <span>{total.toLocaleString('vi-VN')} việc làm</span>
+              <ChevronUp aria-hidden="true" />
+            </button>
+          ) : null}
+          {isMap ? <div className={styles.sheetBody} id={sheetBodyId}>{resultsBody}</div> : resultsBody}
+        </div>
 
-          <div aria-live="polite">
-            {showFuzzyNotice ? (
-              <div className={styles.fuzzyNotice}>
-                <SearchCheck aria-hidden="true" />
-                <p>
-                  Không tìm thấy kết quả cho “{keyword}”. Đang hiển thị kết quả gần đúng
-                  {didYouMean ? ` cho “${didYouMean}”` : ''}.
-                </p>
-                <div className={styles.fuzzyActions}>
-                  {didYouMean ? (
-                    <button type="button" className={styles.fuzzyPrimary} onClick={searchSuggestedKeyword}>
-                      Tìm “{didYouMean}”
-                    </button>
-                  ) : null}
-                  <button type="button" onClick={searchExactKeyword}>
-                    Chỉ tìm chính xác “{keyword}”
-                  </button>
-                </div>
+        {isMap ? (
+          <div className={styles.mapPane}>
+            {jobMap.error ? (
+              <div className={styles.mapError}>
+                <ErrorState message={jobMap.error} onRetry={jobMap.retry} />
               </div>
             ) : null}
-          </div>
-
-          {chips.length > 0 ? (
-            <div className={styles.activeFilters}>
-              {chips.map((chip, index) => (
-                <button type="button" className={styles.chip} key={`${chip.label}-${index}`} onClick={chip.remove}>
-                  {chip.label}
-                  <X aria-label={`Bỏ ${chip.label}`} />
-                </button>
-              ))}
-            </div>
-          ) : null}
-
-          {isInitialLoading ? <JobListSkeleton count={5} /> : null}
-          {error ? <ErrorState message={error} onRetry={retry} /> : null}
-          {!isInitialLoading && !isLoading && !error && jobs.length === 0 ? (
-            <div className={styles.empty}>
-              <h3>Không tìm thấy việc làm phù hợp</h3>
-              <p>Thử đổi từ khóa hoặc bỏ bớt bộ lọc.</p>
-              <button type="button" onClick={clearSearch}>
-                Xem tất cả việc làm
+            <Suspense fallback={<div className={styles.mapPlaceholder}>Đang tải bản đồ…</div>}>
+              <JobMap
+                points={jobMap.points}
+                dataKey={jobMap.dataKey}
+                filters={searchQuery}
+                bbox={bbox}
+                isLoading={jobMap.isLoading}
+                highlightedKeys={hoveredJob?.placeKeys ?? []}
+                onHoverKeys={setHoveredPinKeys}
+                onSearchArea={searchArea}
+              />
+            </Suspense>
+            {sheetOpen ? null : (
+              <button type="button" className={styles.backToList} onClick={() => changeView('list')}>
+                <List aria-hidden="true" />
+                Danh sách
               </button>
-            </div>
-          ) : null}
-          {jobs.length > 0 ? (
-            <div className={isLoading ? styles.resultsBusy : undefined} aria-busy={isLoading}>
-              <JobList jobs={jobs} />
-              <Pagination page={page} totalPages={totalPages} onChange={handlePageChange} />
-            </div>
-          ) : null}
-        </div>
+            )}
+          </div>
+        ) : null}
       </div>
+
+      {isMap && filtersOpen ? (
+        <FiltersPanel onClose={() => setFiltersOpen(false)} returnFocusRef={filterButtonRef}>
+          <JobFilters value={filters} onChange={applyFilters} onReset={clearSearch} />
+        </FiltersPanel>
+      ) : null}
     </main>
   )
 }
