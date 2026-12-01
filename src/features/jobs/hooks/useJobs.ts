@@ -9,7 +9,7 @@ type JobsState = {
   error: string | null
 }
 
-const emptyResult: JobSearchResult = { jobs: [], total: 0 }
+const emptyResult: JobSearchResult = { jobs: [], total: 0, fuzzy: false, didYouMean: null }
 
 const initialState: JobsState = {
   requestKey: null,
@@ -62,6 +62,8 @@ export function useJobs(params: JobSearchParams) {
   return {
     jobs: state.result.jobs,
     total: state.result.total,
+    fuzzy: state.result.fuzzy,
+    didYouMean: state.result.didYouMean,
     error: isCurrent ? state.error : null,
     isLoading: !isCurrent,
     isInitialLoading: state.requestKey === null,

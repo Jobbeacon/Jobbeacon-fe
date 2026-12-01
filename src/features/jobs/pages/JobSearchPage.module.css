@@ -83,6 +83,66 @@
   font: inherit;
 }
 
+/* Thông báo đang hiển thị kết quả gần đúng */
+.fuzzyNotice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  align-items: center;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid #ffe1a8;
+  border-radius: 10px;
+  color: #6b4a07;
+  background: #fff8e8;
+  font-size: var(--text-sm);
+}
+
+.fuzzyNotice > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: #c98a0b;
+}
+
+.fuzzyNotice p {
+  flex: 1 1 260px;
+  margin: 0;
+}
+
+.fuzzyActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.fuzzyActions button {
+  padding: 6px 12px;
+  border: 1px solid #e5ebf2;
+  border-radius: 8px;
+  color: #263c58;
+  background: #fff;
+  font: inherit;
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+}
+
+.fuzzyActions button:hover {
+  border-color: #087cf0;
+  color: #087cf0;
+}
+
+.fuzzyActions .fuzzyPrimary {
+  border-color: #087cf0;
+  color: #fff;
+  background: #087cf0;
+}
+
+.fuzzyActions .fuzzyPrimary:hover {
+  color: #fff;
+  background: #0558dc;
+}
+
 .activeFilters {
   display: flex;
   flex-wrap: wrap;

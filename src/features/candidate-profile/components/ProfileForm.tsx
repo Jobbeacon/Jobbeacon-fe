@@ -13,7 +13,7 @@ import type {
   SalaryPeriod,
 } from '../types/candidate-profile.types'
 import { MAX_DESIRED_TITLES, MAX_PROVINCES, MAX_TITLE_LENGTH } from '../utils/job-preference-form'
-import { Combobox } from './Combobox'
+import { Combobox } from '../../../shared/components/ui/Combobox'
 import controls from './form-controls.module.css'
 import styles from './ProfileForm.module.css'
 

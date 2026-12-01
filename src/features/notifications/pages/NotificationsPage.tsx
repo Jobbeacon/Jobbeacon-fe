@@ -126,7 +126,7 @@ export function NotificationsPage() {
       }
     }
     const target = getNotificationTarget(notification)
-    if (target !== NOTIFICATIONS_PATH) navigate(target)
+    if (target && target !== NOTIFICATIONS_PATH) navigate(target)
   }
 
   const handleMarkAllRead = async () => {

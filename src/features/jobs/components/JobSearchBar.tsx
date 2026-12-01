@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { Search } from 'lucide-react'
+import { addRecentSearch } from '../utils/recentSearches'
 import { CategoryPicker } from './CategoryPicker'
+import { JobKeywordSuggest } from './JobKeywordSuggest'
 import { LocationPicker } from './LocationPicker'
 import styles from './JobSearchBar.module.css'
 
@@ -11,9 +12,21 @@ type JobSearchBarProps = {
   categories: string[]
   onSearch: (keyword: string, location: string) => void
   onCategoriesChange: (categories: string[]) => void
+  /** Chọn gợi ý kỹ năng. Không truyền → tìm theo tên kỹ năng như từ khoá. */
+  onPickSkill?: (name: string) => void
+  /** Chọn gợi ý công ty. Không truyền → tìm theo tên công ty như từ khoá. */
+  onPickCompany?: (id: string) => void
 }
 
-export function JobSearchBar({ keyword, location, categories, onSearch, onCategoriesChange }: JobSearchBarProps) {
+export function JobSearchBar({
+  keyword,
+  location,
+  categories,
+  onSearch,
+  onCategoriesChange,
+  onPickSkill,
+  onPickCompany,
+}: JobSearchBarProps) {
   const [keywordInput, setKeywordInput] = useState(keyword)
   const [locationInput, setLocationInput] = useState(location)
   const [seenKeyword, setSeenKeyword] = useState(keyword)
@@ -29,21 +42,34 @@ export function JobSearchBar({ keyword, location, categories, onSearch, onCatego
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    addRecentSearch(keywordInput)
     onSearch(keywordInput.trim(), locationInput.trim())
+  }
+
+  const searchKeyword = (nextKeyword: string) => {
+    addRecentSearch(nextKeyword)
+    setKeywordInput(nextKeyword)
+    onSearch(nextKeyword.trim(), locationInput.trim())
   }
 
   return (
     <form className={styles.searchBar} role="search" onSubmit={handleSubmit}>
       <CategoryPicker value={categories} onChange={onCategoriesChange} />
-      <label>
-        <Search aria-hidden="true" />
-        <input
-          aria-label="Từ khóa"
-          placeholder="Vị trí, kỹ năng, công ty"
-          value={keywordInput}
-          onChange={(event) => setKeywordInput(event.target.value)}
-        />
-      </label>
+      <JobKeywordSuggest
+        value={keywordInput}
+        onValueChange={setKeywordInput}
+        onSubmitKeyword={searchKeyword}
+        onPickSkill={(name) => {
+          if (!onPickSkill) {
+            searchKeyword(name)
+            return
+          }
+          // Kỹ năng thành bộ lọc: bỏ chữ đang gõ, trả ô về từ khoá đang áp dụng.
+          setKeywordInput(keyword)
+          onPickSkill(name)
+        }}
+        onPickCompany={(id, name) => (onPickCompany ? onPickCompany(id) : searchKeyword(name))}
+      />
       <LocationPicker
         value={locationInput}
         onChange={(nextLocation) => {

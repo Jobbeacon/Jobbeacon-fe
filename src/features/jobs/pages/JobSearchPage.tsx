@@ -1,6 +1,6 @@
 import { useRef } from 'react'
-import { X } from 'lucide-react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { SearchCheck, X } from 'lucide-react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ErrorState } from '../../../shared/components/common/ErrorState'
 import { Pagination } from '../../../shared/components/ui/Pagination'
 import { JobFilters } from '../components/JobFilters'
@@ -9,6 +9,7 @@ import { JobList, JobListSkeleton } from '../components/JobList'
 import { JobSearchBar } from '../components/JobSearchBar'
 import { locationChipGroups } from '../utils/locationPlaces'
 import { useJobs } from '../hooks/useJobs'
+import { addRecentSearch } from '../utils/recentSearches'
 import styles from './JobSearchPage.module.css'
 
 const PAGE_SIZE = 10
@@ -59,9 +60,15 @@ function readPlaces(location: string) {
   return location.split('|').map((item) => item.trim()).filter(Boolean)
 }
 
-function getResultsTitle(total: number, keyword: string, location: string) {
+type ResultsMatch = { fuzzy: boolean; didYouMean: string | null }
+
+function getResultsTitle(total: number, keyword: string, location: string, match: ResultsMatch) {
   const count = `${total.toLocaleString('vi-VN')} việc làm`
-  const keywordPart = keyword ? ` cho “${keyword}”` : ''
+  // Kết quả gần đúng: không gắn số lượng với từ khoá gốc vì không có job nào khớp từ khoá đó.
+  let keywordPart = keyword ? ` cho “${keyword}”` : ''
+  if (keyword && match.fuzzy) {
+    keywordPart = match.didYouMean ? ` cho “${match.didYouMean}”` : ` gần đúng với “${keyword}”`
+  }
   const places = readPlaces(location)
   const locationPart =
     places.length === 1 ? ` tại ${places[0]}` : places.length > 1 ? ` tại ${places.length} địa điểm` : ''
@@ -70,6 +77,7 @@ function getResultsTitle(total: number, keyword: string, location: string) {
 
 export function JobSearchPage() {
   const [searchParams, setSearchParams] = useSearchParams()
+  const navigate = useNavigate()
   const resultsRef = useRef<HTMLDivElement>(null)
 
   const keyword = searchParams.get('keyword') ?? ''
@@ -77,6 +85,7 @@ export function JobSearchPage() {
   const locationPlaces = readPlaces(location)
   const page = parsePage(searchParams.get('page'))
   const sortBy = searchParams.get('sort_by') ?? 'posted_date'
+  const exact = searchParams.get('exact') === 'true'
   const filters: JobFiltersState = {
     locations: readList(searchParams, 'locations'),
     categories: readList(searchParams, 'categories'),
@@ -89,7 +98,7 @@ export function JobSearchPage() {
     sources: readList(searchParams, 'sources'),
   }
 
-  const { jobs, total, isLoading, isInitialLoading, error, retry } = useJobs({
+  const { jobs, total, fuzzy, didYouMean, isLoading, isInitialLoading, error, retry } = useJobs({
     keyword,
     location,
     locations: [],
@@ -102,6 +111,7 @@ export function JobSearchPage() {
     postedWithin: filters.postedWithin,
     sources: filters.sources,
     sortBy,
+    exact,
     page,
     size: PAGE_SIZE,
   })
@@ -113,6 +123,13 @@ export function JobSearchPage() {
     if (resetPage) next.delete('page')
     mutate(next)
     setSearchParams(next)
+  }
+
+  // `exact` chỉ áp cho từ khoá đang tìm: đổi từ khoá thì bỏ để BE được tìm gần đúng lại.
+  const writeKeyword = (next: URLSearchParams, nextKeyword: string) => {
+    if (nextKeyword !== keyword) next.delete('exact')
+    if (nextKeyword) next.set('keyword', nextKeyword)
+    else next.delete('keyword')
   }
 
   const handlePageChange = (nextPage: number) => {
@@ -156,8 +173,19 @@ export function JobSearchPage() {
     revealResults()
   }
 
+  // Ẩn khi đang tải: cờ `fuzzy` lúc đó còn là của lần tìm trước.
+  const showFuzzyNotice = fuzzy && Boolean(keyword) && !exact && !isLoading && !error
+
+  const searchSuggestedKeyword = () => {
+    if (!didYouMean) return
+    addRecentSearch(didYouMean)
+    replaceParams((next) => writeKeyword(next, didYouMean))
+  }
+
+  const searchExactKeyword = () => replaceParams((next) => next.set('exact', 'true'))
+
   const chips = [
-    ...(keyword ? [{ label: keyword, remove: () => replaceParams((next) => next.delete('keyword')) }] : []),
+    ...(keyword ? [{ label: keyword, remove: () => replaceParams((next) => writeKeyword(next, '')) }] : []),
     ...locationChipGroups(locationPlaces).map((group) => ({
       label: group.label,
       remove: () =>
@@ -208,10 +236,22 @@ export function JobSearchPage() {
           location={location}
           categories={filters.categories}
           onCategoriesChange={(categories) => applyFilters({ ...filters, categories })}
+          onPickSkill={(name) => {
+            // Bộ lọc kỹ năng phân tách bằng dấu phẩy: tên có dấu phẩy thì tìm như từ khoá.
+            if (name.includes(',')) {
+              addRecentSearch(name)
+              replaceParams((next) => writeKeyword(next, name))
+              revealResults()
+              return
+            }
+            if (filters.skills.some((skill) => skill.toLocaleLowerCase('vi') === name.toLocaleLowerCase('vi'))) return
+            replaceParams((next) => next.set('skills', [...filters.skills, name].join(',')))
+            revealResults()
+          }}
+          onPickCompany={(companyId) => navigate(`/companies/${encodeURIComponent(companyId)}`)}
           onSearch={(nextKeyword, nextLocation) =>
             replaceParams((next) => {
-              if (nextKeyword) next.set('keyword', nextKeyword)
-              else next.delete('keyword')
+              writeKeyword(next, nextKeyword)
               if (nextLocation) next.set('location', nextLocation)
               else next.delete('location')
             })
@@ -224,7 +264,7 @@ export function JobSearchPage() {
 
         <div className={styles.results} ref={resultsRef}>
           <div className={styles.resultsHead}>
-            <h2 aria-live="polite">{getResultsTitle(total, keyword, location)}</h2>
+            <h2 aria-live="polite">{getResultsTitle(total, keyword, location, { fuzzy: fuzzy && !isLoading, didYouMean })}</h2>
             <select
               className={styles.sortSelect}
               aria-label="Sắp xếp"
@@ -239,7 +279,30 @@ export function JobSearchPage() {
               <option value="posted_date">Mới nhất</option>
               <option value="relevance">Phù hợp nhất</option>
               <option value="max_salary">Lương cao đến thấp</option>
+              <option value="salary_asc">Lương thấp đến cao</option>
             </select>
+          </div>
+
+          <div aria-live="polite">
+            {showFuzzyNotice ? (
+              <div className={styles.fuzzyNotice}>
+                <SearchCheck aria-hidden="true" />
+                <p>
+                  Không tìm thấy kết quả cho “{keyword}”. Đang hiển thị kết quả gần đúng
+                  {didYouMean ? ` cho “${didYouMean}”` : ''}.
+                </p>
+                <div className={styles.fuzzyActions}>
+                  {didYouMean ? (
+                    <button type="button" className={styles.fuzzyPrimary} onClick={searchSuggestedKeyword}>
+                      Tìm “{didYouMean}”
+                    </button>
+                  ) : null}
+                  <button type="button" onClick={searchExactKeyword}>
+                    Chỉ tìm chính xác “{keyword}”
+                  </button>
+                </div>
+              </div>
+            ) : null}
           </div>
 
           {chips.length > 0 ? (
