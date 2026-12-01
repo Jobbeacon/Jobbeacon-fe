@@ -186,13 +186,16 @@
   margin: 18px auto 24px;
 }
 
-/* Cột danh sách cuộn riêng, bản đồ đứng yên bên phải. */
+/* Cột danh sách cuộn riêng, bản đồ đứng yên bên phải.
+   Không đặt overscroll-behavior: contain ở đây: trước khi layout này "dính" (sticky) vào top:88px, nó còn nằm
+   thấp hơn khung nhìn (dưới tiêu đề/thanh tìm kiếm phía trên), nên phần cuối danh sách (gồm nút phân trang) có
+   thể bị khuất dưới mép màn hình. contain sẽ chặn luôn việc cuộn tràn lên trang ngoài để kéo layout vào vị trí
+   sticky, khiến người dùng tưởng danh sách dừng lại ở trang đầu. */
 .mapResults {
   position: sticky;
   top: 88px;
   max-height: calc(100dvh - 104px);
   overflow-y: auto;
-  overscroll-behavior: contain;
   padding-right: 4px;
   scrollbar-color: #d5deea transparent;
 }
