@@ -202,20 +202,20 @@ export function CvProfileForm({ profile, isSaving, onSave, onCancel }: CvProfile
             </div>
             <div className={controls.row}>
               <label className={controls.field}>
-                <span className={controls.label}>Chức danh</span>
-                <input
-                  className={controls.control}
-                  value={item.title}
-                  onChange={(event) => updateExperience(item.key, { title: event.target.value })}
-                  maxLength={255}
-                />
-              </label>
-              <label className={controls.field}>
                 <span className={controls.label}>Công ty</span>
                 <input
                   className={controls.control}
                   value={item.company}
                   onChange={(event) => updateExperience(item.key, { company: event.target.value })}
+                  maxLength={255}
+                />
+              </label>
+              <label className={controls.field}>
+                <span className={controls.label}>Chức danh (không bắt buộc)</span>
+                <input
+                  className={controls.control}
+                  value={item.title}
+                  onChange={(event) => updateExperience(item.key, { title: event.target.value })}
                   maxLength={255}
                 />
               </label>

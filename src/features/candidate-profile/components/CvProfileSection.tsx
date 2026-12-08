@@ -343,12 +343,12 @@ export function CvProfileSection({
               <ul className={styles.timeline}>
                 {profile.experiences.map((item, index) => (
                   <li key={`${item.company}-${item.title}-${index}`}>
-                    <strong>{item.title || 'Vị trí chưa rõ'}</strong>
-                    {item.company ? <span> · {item.company}</span> : null}
+                    {/* Chỉ công ty + thời gian: chức danh từng nơi thường không có, mô tả quá dài để đọc ở đây
+                        (vẫn được lưu, dùng cho gợi ý việc làm và sửa trong form). */}
+                    <strong>{item.company || item.title || 'Công ty chưa rõ'}</strong>
                     {formatPeriod(item.startDate, item.endDate, item.current) ? (
                       <small>{formatPeriod(item.startDate, item.endDate, item.current)}</small>
                     ) : null}
-                    {item.description ? <p>{item.description}</p> : null}
                   </li>
                 ))}
               </ul>
