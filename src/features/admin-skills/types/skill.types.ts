@@ -18,6 +18,8 @@ export type Skill = {
   jobCount: number
   cvCount: number
   createdAt: string | null
+  // false khi gọi Gemini lỗi lúc lưu: kỹ năng không được tìm theo độ tương đồng cho tới khi lưu lại.
+  hasEmbedding: boolean
 }
 
 export type SkillQuery = {

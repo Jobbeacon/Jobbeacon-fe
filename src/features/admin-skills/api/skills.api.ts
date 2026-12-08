@@ -13,6 +13,7 @@ function toSkill(raw: Partial<Skill> | null | undefined): Skill {
     jobCount: raw?.jobCount ?? 0,
     cvCount: raw?.cvCount ?? 0,
     createdAt: raw?.createdAt ?? null,
+    hasEmbedding: raw?.hasEmbedding ?? true,
   }
 }
 
