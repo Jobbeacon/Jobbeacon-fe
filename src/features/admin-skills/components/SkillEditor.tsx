@@ -68,12 +68,10 @@ export function SkillEditor({ skill, onClose, onChanged }: SkillEditorProps) {
     // Bỏ alias trùng với tên chính; trùng với kỹ năng khác thì BE trả 409.
     const body = { name: nextName, aliases: aliases.filter((alias) => normalizeName(alias) !== key) }
     void run(async () => {
-      if (skill) {
-        await updateSkill(skill.id, body)
-      } else {
-        await createSkill(body)
-      }
-      return `Đã lưu “${nextName}”.`
+      const saved = skill ? await updateSkill(skill.id, body) : await createSkill(body)
+      return saved.hasEmbedding
+        ? `Đã lưu “${nextName}”.`
+        : `Đã lưu “${nextName}” nhưng chưa tạo được embedding, hãy lưu lại sau để thử lại.`
     })
   }
 

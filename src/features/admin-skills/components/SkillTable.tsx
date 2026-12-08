@@ -53,6 +53,11 @@ export function SkillTable({ rows, query, loading, onEdit, onDelete }: SkillTabl
                     <Highlight text={skill.name} query={query} />
                   </button>
                   <code className="norm-key">{normalizeName(skill.name)}</code>
+                  {skill.hasEmbedding ? null : (
+                    <em className="new" title="Tạo embedding thất bại. Mở và lưu lại kỹ năng để thử lại.">
+                      Thiếu embedding
+                    </em>
+                  )}
                 </td>
                 <td>
                   <div className="tags">
